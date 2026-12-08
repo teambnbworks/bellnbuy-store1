@@ -409,3 +409,8 @@ values
    array['S','M','L','XL'], array['Black','White'],
    array['https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=1200'], 20, true, true)
 on conflict (slug) do nothing;
+
+
+-- A guest can request the store notification only once for a recently placed order.
+alter table public.orders
+  add column if not exists notification_sent_at timestamptz;
