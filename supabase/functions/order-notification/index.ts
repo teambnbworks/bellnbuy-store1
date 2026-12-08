@@ -32,11 +32,11 @@ Deno.serve(async (req: Request) => {
   const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: order, error: orderError } = await db
     .from("orders")
-    .select("id,order_number,customer_name,phone,email,shipping_address,city,province,subtotal_pkr,delivery_fee_pkr,total_pkr,created_at,notification_sent_at")
+    .select("id,order_number,customer_name,customer_phone,customer_email,delivery_address,delivery_city,delivery_province,subtotal,delivery_fee,total_amount,created_at,notification_sent_at")
     .eq("order_number", orderNumber)
     .maybeSingle();
 
-  if (orderError || !order || order.phone.replace(/[^0-9]/g, "") !== phone) {
+  if (orderError || !order || order.customer_phone.replace(/[^0-9]/g, "") !== phone) {
     return Response.json({ error: "Order could not be verified" }, { status: 404, headers: cors });
   }
   if (Date.now() - new Date(order.created_at).getTime() > 30 * 60 * 1000) {
@@ -59,26 +59,26 @@ Deno.serve(async (req: Request) => {
 
   const { data: items } = await db
     .from("order_items")
-    .select("product_name,quantity,size,color,unit_price_pkr,line_total_pkr")
+    .select("product_name,quantity,size,color,unit_price,total_price")
     .eq("order_id", order.id);
 
   const lines = (items ?? []).map((item) =>
-    `- ${item.product_name} | ${item.size} / ${item.color} | Qty ${item.quantity} | Rs. ${item.line_total_pkr}`
+    `- ${item.product_name} | ${item.size} / ${item.color} | Qty ${item.quantity} | Rs. ${item.total_price}`
   ).join("\n");
 
   const message = [
     `New BELLnBUY COD order: ${order.order_number}`,
     `Customer: ${order.customer_name}`,
-    `Phone: ${order.phone}`,
-    `Email: ${order.email ?? "Not provided"}`,
-    `Address: ${order.shipping_address}, ${order.city}, ${order.province}`,
+    `Phone: ${order.customer_phone}`,
+    `Email: ${order.customer_email ?? "Not provided"}`,
+    `Address: ${order.delivery_address}, ${order.delivery_city}, ${order.delivery_province}`,
     "",
     "Items:",
     lines,
     "",
-    `Subtotal: Rs. ${order.subtotal_pkr}`,
-    `Delivery: Rs. ${order.delivery_fee_pkr}`,
-    `Total COD: Rs. ${order.total_pkr}`,
+    `Subtotal: Rs. ${order.subtotal}`,
+    `Delivery: Rs. ${order.delivery_fee}`,
+    `Total COD: Rs. ${order.total_amount}`,
   ].join("\n");
 
   const sent = await fetch("https://api.resend.com/emails", {
