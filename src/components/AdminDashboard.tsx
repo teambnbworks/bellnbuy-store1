@@ -172,12 +172,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
     if (!supabase) return;
     const { error } = await supabase.from("orders").update({ status, updated_at: new Date().toISOString() }).eq("id", id);
     if (error) { setMessage(error.message); return; }
-    const order = orders.find((item) => item.id === id);
-    if (order?.customer_email && (status === "confirmed" || status === "delivered")) {
-      const notification = await supabase.functions.invoke("send-order-email", { body: { order_id: id } });
-      if (notification.error) setMessage("Order status updated, but customer email could not be sent: " + notification.error.message);
-      else setMessage("Order status updated and customer email sent.");
-    }
+    setMessage("Order status updated successfully.");
     await loadDashboard();
   }
 
