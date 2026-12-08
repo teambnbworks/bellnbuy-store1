@@ -145,13 +145,14 @@ export default function App() {
 
   useEffect(() => {
     if (!supabase) return;
+    const client = supabase;
     let active = true;
     const loadProducts = async () => {
-      const { data, error } = await supabase.from("products").select("*").eq("is_active", true).order("created_at", { ascending: false });
+      const { data, error } = await client.from("products").select("*").eq("is_active", true).order("created_at", { ascending: false });
       if (!active || error || !data?.length) return;
       const mapped: Product[] = data.map((row: any) => ({
         id: String(row.id), name: row.name, category: row.category || "Oversized Tees",
-        price: Number(row.price), image: Array.isArray(row.images) && row.images[0] ? row.images[0] : "",
+        price: Number(row.price), image: Array.isArray(row.images) && row.images[0] ? row.images[0] : "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=1200",
         badge: row.is_new_arrival ? "NEW ARRIVAL" : undefined,
         color: Array.isArray(row.colors) && row.colors[0] ? row.colors[0] : "Black",
         description: row.description || "", createdAt: row.created_at,
