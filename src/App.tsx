@@ -18,6 +18,7 @@ import {
 import "./App.css";
 import AdminDashboard from "./components/AdminDashboard";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
+import { defaultSiteContent } from "./lib/siteContent";
 
 type Product = {
   id: string;
@@ -116,6 +117,8 @@ export default function App() {
   const [cartOpen, setCartOpen] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [storeProducts, setStoreProducts] = useState<Product[]>(products);
+  const [siteContent, setSiteContent] = useState<Record<string, string>>({});
+  const siteText = (key: string) => siteContent[key] ?? defaultSiteContent[key] ?? "";
   const [adminOpen, setAdminOpen] = useState(() => window.location.hash === "#/admin");
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
@@ -137,11 +140,21 @@ export default function App() {
   const cursorRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    supabase.from("site_content").select("content_key,content_value").then(({ data, error }) => {
+      if (!active || error || !data) return;
+      setSiteContent(Object.fromEntries(data.map((row: { content_key: string; content_value: string }) => [row.content_key, row.content_value])));
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     const onHashChange = () => {
       setAdminOpen(window.location.hash === "#/admin");
       setRoute(getRouteFromHash());
       setMenuOpen(false);
-      window.scrollTo({ top: 0, behavior: "instant" });
+      window.scrollTo({ top: 0, behavior: "smooth" });
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
@@ -434,11 +447,7 @@ export default function App() {
     return (
       <>
         <div className="announcement">
-          <span>PREMIUM STREETWEAR</span>
-          <span className="announcement-dot">✳</span>
-          <span>CRAFTED FOR EVERYDAY LUXURY</span>
-          <span className="announcement-dot">✳</span>
-          <span>PAKISTAN</span>
+          {siteText("announcement").split("·").map((item, index) => <span key={index}>{index > 0 && <span className="announcement-dot">✳</span>}{item.trim()}</span>)}
         </div>
         <header className="navbar">
           <button
@@ -550,7 +559,7 @@ export default function App() {
               BELL<span>n</span>BUY
               <small>MINIMAL STREETWEAR</small>
             </a>
-            <p>Crafted for everyday luxury.</p>
+            <p>{siteText("footer_tagline")}</p>
             <a
               href="https://www.instagram.com/bellnbuy/"
               target="_blank"
@@ -584,7 +593,7 @@ export default function App() {
         </div>
         <div className="footer-bottom">
           <span>© 2026 BELLnBUY. ALL RIGHTS RESERVED.</span>
-          <span>MADE FOR EVERYDAY LUXURY.</span>
+          <span>{siteText("footer_bottom")}</span>
           <a href="#home">BACK TO TOP ↑</a>
         </div>
       </footer>
@@ -606,14 +615,13 @@ export default function App() {
             >
               <motion.div variants={reveal} className="eyebrow">
                 <span className="eyebrow-line" />
-                THE NEW STANDARD OF STREETWEAR
+                {siteText("hero_eyebrow")}
               </motion.div>
               <motion.h1 variants={reveal}>
-                WEAR YOUR<br /><span>OWN</span> IDENTITY.
+                <span className="hero-editable-title" style={{ whiteSpace: "pre-line" }}>{siteText("hero_title")}</span>
               </motion.h1>
               <motion.p variants={reveal}>
-                Minimal design. Premium comfort.
-                Streetwear made for those who move differently.
+                {siteText("hero_description")}
               </motion.p>
               <motion.div variants={reveal} className="hero-buttons">
                 <a
@@ -621,10 +629,10 @@ export default function App() {
                   className="primary-button"
                   onClick={() => navigate("/collections")}
                 >
-                  EXPLORE COLLECTION <ArrowUpRight size={17} />
+                  {siteText("hero_primary_button")} <ArrowUpRight size={17} />
                 </a>
                 <a href="#about" className="text-button">
-                  OUR STORY <ArrowRight size={16} />
+                  {siteText("hero_secondary_button")} <ArrowRight size={16} />
                 </a>
               </motion.div>
               <motion.div variants={reveal} className="hero-bottom-note">
@@ -640,19 +648,19 @@ export default function App() {
             >
               <div className="hero-image-frame">
                 <img
-                  src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=1200"
+                  src={siteText("hero_image")}
                   alt="Minimal streetwear collection"
                 />
                 <div className="image-overlay" />
                 <div className="image-caption">
-                  <span>THE ESSENTIAL COLLECTION</span>
+                  <span>{siteText("hero_image_caption")}</span>
                   <ArrowUpRight size={19} />
                 </div>
               </div>
               <div className="floating-label">
-                <span>DESIGNED</span>
-                <strong>TO STAND OUT.</strong>
-                <span>MADE TO BE YOURS.</span>
+                <span>{siteText("hero_floating_top")}</span>
+                <strong>{siteText("hero_floating_title")}</strong>
+                <span>{siteText("hero_floating_bottom")}</span>
               </div>
               <div className="hero-orbit">BELLnBUY · BELLnBUY ·</div>
             </motion.div>
@@ -664,8 +672,7 @@ export default function App() {
         </section>
 
         <section className="brand-strip">
-          <span>MINIMAL DESIGN</span><span>✳</span><span>PREMIUM QUALITY</span>
-          <span>✳</span><span>EVERYDAY LUXURY</span><span>✳</span><span>BUILT DIFFERENT</span>
+          {siteText("brand_strip").split("·").map((item, index) => <span key={item + index}>{index > 0 && <span>✳</span>}{item.trim()}</span>)}
         </section>
 
         <section className="collection-section section-pad" id="new-arrivals">
@@ -677,15 +684,15 @@ export default function App() {
             viewport={{ once: true }}
           >
             <div>
-              <span className="eyebrow">THE LATEST DROP / 2026</span>
-              <h2>FRESH <span>ARRIVALS.</span></h2>
+              <span className="eyebrow">{siteText("arrivals_eyebrow")}</span>
+              <h2>{siteText("arrivals_title")}</h2>
             </div>
             <a
               href="#/collections"
               className="view-all"
               onClick={() => navigate("/collections")}
             >
-              VIEW COLLECTION <ArrowUpRight size={17} />
+              {siteText("arrivals_button")} <ArrowUpRight size={17} />
             </a>
           </motion.div>
           <div className="product-grid">
@@ -696,15 +703,13 @@ export default function App() {
         <section className="manifesto" id="about">
           <div className="manifesto-decoration">B</div>
           <div className="manifesto-content">
-            <span className="eyebrow">MORE THAN JUST CLOTHING</span>
-            <h2>LESS NOISE.<br /><span>MORE IDENTITY.</span></h2>
+            <span className="eyebrow">{siteText("manifesto_eyebrow")}</span>
+            <h2 className="editable-multiline-heading" style={{ whiteSpace: "pre-line" }}>{siteText("manifesto_title")}</h2>
             <p>
-              BELLnBUY is built around the idea that great style
-              doesn't need to be complicated. Clean silhouettes,
-              considered details and everyday comfort.
+              {siteText("manifesto_description")}
             </p>
             <a href="#contact" className="light-button">
-              DISCOVER OUR STORY <ArrowUpRight size={17} />
+              {siteText("manifesto_button")} <ArrowUpRight size={17} />
             </a>
           </div>
           <div className="manifesto-side">
@@ -715,8 +720,8 @@ export default function App() {
         <section className="shop-section section-pad" id="shop">
           <div className="section-heading">
             <div>
-              <span className="eyebrow">FIND YOUR EVERYDAY ESSENTIAL</span>
-              <h2>THE <span>COLLECTION.</span></h2>
+              <span className="eyebrow">{siteText("shop_eyebrow")}</span>
+              <h2>{siteText("shop_title")}</h2>
             </div>
             <span className="collection-count">
               {filteredProducts.length.toString().padStart(2, "0")} PRODUCTS
@@ -748,46 +753,45 @@ export default function App() {
         <section className="quality-section">
           <div className="quality-image">
             <img
-              src="https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=1200"
+              src={siteText("quality_image")}
               alt="Premium fashion essentials"
               loading="lazy"
             />
           </div>
           <div className="quality-copy">
-            <span className="eyebrow">QUALITY IN EVERY DETAIL</span>
-            <h2>COMFORT IS A <span>STATEMENT.</span></h2>
+            <span className="eyebrow">{siteText("quality_eyebrow")}</span>
+            <h2>{siteText("quality_title")}</h2>
             <p>
-              Thoughtful everyday essentials with a focus on comfort,
-              quality and a timeless streetwear identity.
+              {siteText("quality_description")}
             </p>
             <div className="quality-points">
-              <span><Check size={17} /> PREMIUM COTTON</span>
-              <span><Check size={17} /> RELAXED SILHOUETTES</span>
-              <span><Check size={17} /> EVERYDAY COMFORT</span>
+              <span><Check size={17} /> {siteText("quality_point_1")}</span>
+              <span><Check size={17} /> {siteText("quality_point_2")}</span>
+              <span><Check size={17} /> {siteText("quality_point_3")}</span>
             </div>
             <a
               href="#/collections"
               className="primary-button"
               onClick={() => navigate("/collections")}
             >
-              SHOP THE DROP <ArrowUpRight size={17} />
+              {siteText("quality_button")} <ArrowUpRight size={17} />
             </a>
           </div>
         </section>
 
         <section className="newsletter section-pad" id="contact">
-          <span className="eyebrow">STAY IN THE LOOP</span>
-          <h2>DON'T MISS <span>THE DROP.</span></h2>
-          <p>New collections. Fresh releases. BELLnBUY updates.</p>
+          <span className="eyebrow">{siteText("newsletter_eyebrow")}</span>
+          <h2>{siteText("newsletter_title")}</h2>
+          <p>{siteText("newsletter_description")}</p>
           <a
             href="https://www.instagram.com/bellnbuy/"
             target="_blank"
             rel="noreferrer"
             className="primary-button"
           >
-            FOLLOW ON INSTAGRAM <ArrowUpRight size={17} />
+            {siteText("newsletter_button")} <ArrowUpRight size={17} />
           </a>
-          <p className="cod-note">SECURE YOUR ORDER WITH CASH ON DELIVERY.</p>
+          <p className="cod-note">{siteText("newsletter_note")}</p>
         </section>
       </main>
     );
