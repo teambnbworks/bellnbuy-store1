@@ -11,8 +11,13 @@ type AdminProduct = {
 };
 type AdminOrder = {
   id: string; order_number: string; customer_name: string; customer_email?: string | null; customer_phone: string;
-  delivery_address: string; delivery_city: string; delivery_province: string; total_amount: number;
-  status: string; created_at: string;
+  delivery_address: string; delivery_area?: string | null; delivery_city: string; delivery_province: string;
+  subtotal: number; delivery_fee: number; total_amount: number; payment_method?: string | null;
+  customer_note?: string | null; status: string; created_at: string;
+};
+type AdminOrderItem = {
+  id: string; order_id: string; product_name: string; size: string; color: string;
+  quantity: number; unit_price: number; total_price: number;
 };
 type AdminReview = {
   id: string; customer_name: string; rating: number; review_text: string;
@@ -40,6 +45,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<"products" | "orders" | "reviews">("products");
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [orderItems, setOrderItems] = useState<AdminOrderItem[]>([]);
   const [reviews, setReviews] = useState<AdminReview[]>([]);
   const [form, setForm] = useState(emptyProduct);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -49,13 +55,15 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
   async function loadDashboard() {
     if (!supabase) return;
     setBusy(true);
-    const [p, o, r] = await Promise.all([
+    const [p, o, oi, r] = await Promise.all([
       supabase.from("products").select("*").order("created_at", { ascending: false }),
       supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(100),
+      supabase.from("order_items").select("*").order("created_at", { ascending: true }).limit(500),
       supabase.from("reviews").select("*, products(name)").order("created_at", { ascending: false }).limit(100),
     ]);
     if (p.error) setMessage(p.error.message); else setProducts((p.data ?? []) as AdminProduct[]);
     if (o.error) setMessage(o.error.message); else setOrders((o.data ?? []) as AdminOrder[]);
+    if (oi.error) setMessage(oi.error.message); else setOrderItems((oi.data ?? []) as AdminOrderItem[]);
     if (r.error) setMessage(r.error.message); else setReviews((r.data ?? []) as AdminReview[]);
     setBusy(false);
   }
@@ -271,7 +279,24 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
           </form>
           <div className="admin-product-list"><h2>Catalogue</h2>{products.map(product => <article key={product.id} className="admin-product-row">{product.images[0] && <img src={product.images[0]} alt="" />}<div><strong>{product.name}</strong><span>Rs. {product.price.toLocaleString("en-PK")} · Stock {product.stock} · {product.is_active ? "Live" : "Hidden"}</span></div><button onClick={() => editProduct(product)}>Edit</button><button className="danger" onClick={() => void deleteProduct(product.id)}><Trash2 size={15} /></button></article>)}</div>
         </div>}
-        {tab === "orders" && <div className="admin-order-list"><h2>Customer orders</h2>{orders.length === 0 && <p>No orders yet.</p>}{orders.map(order => <article className="admin-order-card" key={order.id}><div><strong>{order.order_number}</strong><span>{order.customer_name} · {order.customer_phone}</span><span>{order.delivery_address}, {order.delivery_city}, {order.delivery_province}</span><small>{new Date(order.created_at).toLocaleString()}</small></div><strong>Rs. {order.total_amount.toLocaleString("en-PK")}</strong><select value={order.status} onChange={e => void changeOrderStatus(order.id,e.target.value)}>{["new","confirmed","processing","shipped","delivered","cancelled"].map(s => <option key={s} value={s}>{s.toUpperCase()}</option>)}</select></article>)}</div>}
+        {tab === "orders" && <div className="admin-order-list"><h2>Customer orders</h2>{orders.length === 0 && <p>No orders yet.</p>}{orders.map(order => {
+          const items = orderItems.filter(item => item.order_id === order.id);
+          return <article className="admin-order-card admin-order-card-detailed" key={order.id}>
+            <div className="admin-order-main">
+              <div className="admin-order-heading"><strong>{order.order_number}</strong><span className="admin-order-date">{new Date(order.created_at).toLocaleString()}</span></div>
+              <div className="admin-order-customer"><strong>{order.customer_name}</strong><span>{order.customer_phone}</span>{order.customer_email && <span>{order.customer_email}</span>}</div>
+              <span>{[order.delivery_address, order.delivery_area, order.delivery_city, order.delivery_province].filter(Boolean).join(", ")}</span>
+              {order.customer_note && <span className="admin-order-note">Note: {order.customer_note}</span>}
+              <div className="admin-order-items"><strong>Ordered products ({items.length})</strong>{items.length === 0 ? <span>Product details not found for this order.</span> : items.map(item => <div className="admin-order-item" key={item.id}>
+                <div><strong>{item.product_name}</strong><span>Size: {item.size} · Colour: {item.color} · Qty: {item.quantity}</span></div>
+                <span>Rs. {Number(item.total_price).toLocaleString("en-PK")}<small>Rs. {Number(item.unit_price).toLocaleString("en-PK")} each</small></span>
+              </div>)}</div>
+              <div className="admin-order-totals"><span>Subtotal: Rs. {Number(order.subtotal).toLocaleString("en-PK")}</span><span>Delivery: Rs. {Number(order.delivery_fee).toLocaleString("en-PK")}</span><strong>Total: Rs. {Number(order.total_amount).toLocaleString("en-PK")}</strong></div>
+              <span>Payment: {order.payment_method || "COD"}</span>
+            </div>
+            <div className="admin-order-actions"><strong>Rs. {Number(order.total_amount).toLocaleString("en-PK")}</strong><select aria-label={`Status for ${order.order_number}`} value={order.status} onChange={e => void changeOrderStatus(order.id,e.target.value)}>{["new","confirmed","processing","shipped","delivered","cancelled"].map(s => <option key={s} value={s}>{s.toUpperCase()}</option>)}</select></div>
+          </article>;
+        })}</div>}
         {tab === "reviews" && <div className="admin-review-list"><h2>Customer reviews</h2>{reviews.length === 0 && <p>No reviews submitted yet.</p>}{reviews.map(review => <article className="admin-review-card" key={review.id}><div><strong>{review.customer_name} · {"★".repeat(review.rating)}</strong><span>{review.products?.name ?? "Product"}</span><p>{review.review_text}</p></div><span className={review.is_approved ? "review-approved" : "review-pending"}>{review.is_approved ? "Published" : "Pending"}</span><button onClick={() => void moderateReview(review.id,!review.is_approved)}>{review.is_approved ? "Hide" : "Approve"}</button></article>)}</div>}
       </section>
     </div>
