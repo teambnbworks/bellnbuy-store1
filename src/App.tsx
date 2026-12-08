@@ -908,6 +908,17 @@ export default function App() {
           </div>
         </section>
 
+        <section className="product-reviews">
+          <div className="section-heading"><div><span className="eyebrow">CUSTOMER FEEDBACK</span><h2>REAL <span>REVIEWS.</span></h2></div><span className="collection-count">{reviews.length} APPROVED</span></div>
+          <div className="review-list">{reviews.length ? reviews.map((review) => <article className="review-card" key={review.id}><strong>{review.customer_name} · {"★".repeat(review.rating)}</strong><p>{review.review_text}</p><small>{new Date(review.created_at).toLocaleDateString()}</small></article>) : <p className="review-empty">No approved reviews yet. Verified customers can share feedback after delivery.</p>}</div>
+          <form className="review-submit-form" onSubmit={submitReview}>
+            <h3>Submit a verified review</h3><p>Reviews are accepted only after the order is marked delivered.</p>
+            <div className="review-form-grid"><input required placeholder="Order number (BNB-…)" value={reviewForm.orderNumber} onChange={e => setReviewForm({...reviewForm,orderNumber:e.target.value})} /><input required placeholder="Phone used for order" value={reviewForm.phone} onChange={e => setReviewForm({...reviewForm,phone:e.target.value})} /><input required placeholder="Your name" value={reviewForm.name} onChange={e => setReviewForm({...reviewForm,name:e.target.value})} /><select value={reviewForm.rating} onChange={e => setReviewForm({...reviewForm,rating:Number(e.target.value)})}>{[5,4,3,2,1].map(n=><option key={n} value={n}>{n} Star{n>1?"s":""}</option>)}</select></div>
+            <textarea required minLength={5} maxLength={1200} placeholder="Write your review…" value={reviewForm.text} onChange={e => setReviewForm({...reviewForm,text:e.target.value})} />
+            <button type="submit" className="primary-button">SUBMIT REVIEW <ArrowRight size={16} /></button>{reviewMessage && <p className="review-message">{reviewMessage}</p>}
+          </form>
+        </section>
+
         <section className="related-products">
           <div className="section-heading">
             <div>
