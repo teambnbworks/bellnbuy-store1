@@ -191,6 +191,12 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    // Keep the native pointer visible above modal/admin layers. The decorative
+    // cursor glow is intentionally disabled while either overlay is open.
+    if (adminOpen || checkoutOpen) {
+      document.body.classList.remove("has-cursor-glow");
+      return;
+    }
     if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     const cursor = cursorRef.current;
     if (!cursor) return;
@@ -217,7 +223,7 @@ export default function App() {
       document.removeEventListener("mouseenter", show);
       document.body.classList.remove("has-cursor-glow");
     };
-  }, []);
+  }, [adminOpen, checkoutOpen]);
 
   const sortedProducts = useMemo(
     () => [...storeProducts].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
