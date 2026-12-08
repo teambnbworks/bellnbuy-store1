@@ -311,6 +311,54 @@ export default function App() {
     );
   }
 
+  async function placeOrder(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setCheckoutError("");
+    if (!supabase || !isSupabaseConfigured) { setCheckoutError("Store database connection is not configured yet."); return; }
+    if (!deliveryConfirmed) { setCheckoutError("Please confirm the Rs.200 delivery charge before continuing."); return; }
+    if (!cart.length) { setCheckoutError("Your cart is empty."); return; }
+    setCheckoutBusy(true);
+    try {
+      const { data, error } = await supabase.rpc("place_cod_order", {
+        p_customer_name: checkoutForm.name.trim(), p_phone: checkoutForm.phone.trim(),
+        p_shipping_address: checkoutForm.address.trim(),
+        p_items: cart.map((item) => ({ product_id: item.product.id, quantity: item.quantity, size: item.size, color: item.color })),
+        p_email: checkoutForm.email.trim() || null, p_city: checkoutForm.city.trim(),
+        p_province: checkoutForm.province.trim(), p_postal_code: checkoutForm.postalCode.trim() || null,
+        p_customer_note: checkoutForm.note.trim() || null,
+      });
+      if (error) throw error;
+      const order = Array.isArray(data) ? data[0] : data;
+      if (!order?.order_number) throw new Error("Order was not confirmed by the database. Please try again.");
+      setOrderConfirmation({ orderNumber: order.order_number, total: Number(order.total_pkr) });
+      setNotificationMessage("Sending store notification…");
+      setCart([]); setCheckoutOpen(false); setCartOpen(false);
+      const notification = await supabase.functions.invoke("order-notification", { body: { order_number: order.order_number, phone: checkoutForm.phone.trim() } });
+      setNotificationMessage(notification.error ? "Order saved successfully. Store email notification needs its email provider setup." : "Order saved and store notification sent.");
+    } catch (err) {
+      setCheckoutError(err instanceof Error ? err.message : "Unable to place your order. Please try again.");
+    } finally { setCheckoutBusy(false); }
+  }
+
+  async function submitReview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setReviewMessage("");
+    if (!supabase || !selectedProduct) { setReviewMessage("Review service is unavailable."); return; }
+    const { error } = await supabase.rpc("submit_order_review", {
+      p_order_number: reviewForm.orderNumber.trim(), p_phone: reviewForm.phone.trim(),
+      p_product_id: selectedProduct.id, p_customer_name: reviewForm.name.trim(),
+      p_rating: reviewForm.rating, p_review_text: reviewForm.text.trim(),
+    });
+    if (error) setReviewMessage(error.message);
+    else { setReviewMessage("Thank you. Your verified review has been submitted for approval."); setReviewForm({ orderNumber: "", phone: "", name: "", rating: 5, text: "" }); }
+  }
+
+  useEffect(() => {
+    if (!supabase || !selectedProduct) { setReviews([]); return; }
+    let active = true;
+    supabase.from("reviews").select("id,customer_name,rating,review_text,created_at").eq("product_id", selectedProduct.id).eq("is_approved", true).order("created_at", { ascending: false }).then(({ data }) => { if (active) setReviews(data ?? []); });
+    return () => { active = false; };
+  }, [selectedProduct?.id]);
+
   function renderProductCard(product: Product, index: number) {
     const favorite = favorites.includes(product.id);
     return (
