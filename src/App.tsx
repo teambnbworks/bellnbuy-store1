@@ -133,6 +133,7 @@ export default function App() {
   const [selectedSize, setSelectedSize] = useState("L");
   const [selectedColor, setSelectedColor] = useState("Black");
   const [selectedGalleryIndex, setSelectedGalleryIndex] = useState(0);
+  const galleryTouchStart = useRef<number | null>(null);
   const cursorRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -846,7 +847,18 @@ export default function App() {
 
         <section className="product-detail-layout">
           <div className="product-detail-gallery">
-            <div className="product-detail-image product-carousel-frame">
+            <div className="product-detail-image product-carousel-frame"
+              onTouchStart={event => { galleryTouchStart.current = event.changedTouches[0]?.clientX ?? null; }}
+              onTouchEnd={event => {
+                const start = galleryTouchStart.current;
+                const end = event.changedTouches[0]?.clientX;
+                if (start === null || end === undefined || (product.images?.length ?? 0) < 2) return;
+                const delta = end - start;
+                if (Math.abs(delta) > 40) setSelectedGalleryIndex(index => delta < 0
+                  ? (index + 1) % (product.images?.length ?? 1)
+                  : (index - 1 + (product.images?.length ?? 1)) % (product.images?.length ?? 1));
+                galleryTouchStart.current = null;
+              }}>
               <img src={(product.images?.[selectedGalleryIndex] ?? product.image)} alt={`${product.name} image ${selectedGalleryIndex + 1}`} />
               {product.badge && <span className="product-badge">{product.badge}</span>}
               {(product.images?.length ?? 0) > 1 && <>
