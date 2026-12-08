@@ -40,7 +40,8 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
   const [reviews, setReviews] = useState<AdminReview[]>([]);
   const [form, setForm] = useState(emptyProduct);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
+  const [keptImages, setKeptImages] = useState<string[]>([]);
 
   async function loadDashboard() {
     if (!supabase) return;
@@ -124,7 +125,8 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
       material: product.material, sizes: product.sizes.join(", "), colors: product.colors.join(", "),
       stock: String(product.stock), is_active: product.is_active, is_new_arrival: product.is_new_arrival,
     });
-    setImageFile(null);
+    setKeptImages([...(product.images ?? [])].slice(0, 10));
+    setImageFiles([]);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -133,15 +135,16 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
     if (!supabase) return;
     setBusy(true); setMessage("");
     try {
-      let images = editingId ? (products.find(p => p.id === editingId)?.images ?? []) : [];
-      if (imageFile) {
+      const images = [...keptImages];
+      for (const imageFile of imageFiles) {
         const safeName = imageFile.name.replace(/[^a-zA-Z0-9._-]/g, "-");
-        const path = `${Date.now()}-${safeName}`;
+        const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeName}`;
         const { error: uploadError } = await supabase.storage.from("product-images").upload(path, imageFile, { upsert: false });
         if (uploadError) throw uploadError;
         const { data } = supabase.storage.from("product-images").getPublicUrl(path);
-        images = [data.publicUrl, ...images];
+        images.push(data.publicUrl);
       }
+      if (images.length > 10) throw new Error("A product can have a maximum of 10 images.");
       const payload = {
         name: form.name.trim(), slug: (form.slug || form.name).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
         description: form.description.trim(), category: form.category,
@@ -155,7 +158,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
         ? await supabase.from("products").update(payload).eq("id", editingId)
         : await supabase.from("products").insert(payload);
       if (result.error) throw result.error;
-      setForm(emptyProduct); setEditingId(null); setImageFile(null);
+      setForm(emptyProduct); setEditingId(null); setImageFiles([]); setKeptImages([]);
       setMessage("Product saved successfully. The storefront catalogue will refresh automatically.");
       await loadDashboard();
     } catch (err) { setMessage(err instanceof Error ? err.message : "Could not save product"); }
@@ -227,11 +230,37 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
             <label>Material<input value={form.material} onChange={e => setForm({...form,material:e.target.value})} /></label>
             <label>Sizes (comma separated)<input value={form.sizes} onChange={e => setForm({...form,sizes:e.target.value})} /></label>
             <label>Colours (comma separated)<input value={form.colors} onChange={e => setForm({...form,colors:e.target.value})} /></label>
-            <label className="admin-file-label"><ImagePlus size={17} /> Product image<input type="file" accept="image/*" onChange={e => setImageFile(e.target.files?.[0] ?? null)} /></label>
+            <div className="admin-image-manager">
+              <label className="admin-file-label"><ImagePlus size={17} /> Product images (up to 10)<input type="file" accept="image/*" multiple onChange={e => {
+                const selected = Array.from(e.target.files ?? []);
+                const available = Math.max(0, 10 - keptImages.length);
+                setImageFiles(selected.slice(0, available));
+                if (selected.length > available) setMessage(`Only ${available} more image(s) can be added. Maximum is 10.`);
+                else setMessage("");
+                e.currentTarget.value = "";
+              }} /></label>
+              <p className="admin-image-help">{keptImages.length + imageFiles.length} / 10 images selected. First image is the cover photo.</p>
+              <div className="admin-image-preview-grid">
+                {keptImages.map((url, index) => <div className="admin-image-preview" key={url}>
+                  <img src={url} alt={`Product image ${index + 1}`} />
+                  <span>{index === 0 ? "COVER" : `IMAGE ${index + 1}`}</span>
+                  <div>
+                    <button type="button" disabled={index === 0} onClick={() => setKeptImages(current => current.map((item, i) => i === index ? current[index - 1] : i === index - 1 ? current[index] : item))}>←</button>
+                    <button type="button" disabled={index === keptImages.length - 1} onClick={() => setKeptImages(current => current.map((item, i) => i === index ? current[index + 1] : i === index + 1 ? current[index] : item))}>→</button>
+                    <button type="button" className="remove" onClick={() => setKeptImages(current => current.filter((_, i) => i !== index))}>×</button>
+                  </div>
+                </div>)}
+                {imageFiles.map((file, index) => <div className="admin-image-preview" key={`${file.name}-${index}`}>
+                  <img src={URL.createObjectURL(file)} alt={file.name} />
+                  <span>{`NEW ${index + 1}`}</span>
+                  <div><button type="button" className="remove" onClick={() => setImageFiles(current => current.filter((_, i) => i !== index))}>×</button></div>
+                </div>)}
+              </div>
+            </div>
             <label className="admin-check"><input type="checkbox" checked={form.is_active} onChange={e => setForm({...form,is_active:e.target.checked})} /> Visible on storefront</label>
             <label className="admin-check"><input type="checkbox" checked={form.is_new_arrival} onChange={e => setForm({...form,is_new_arrival:e.target.checked})} /> Show in New Arrivals</label>
             <button className="admin-primary" disabled={busy}>{busy ? "SAVING…" : editingId ? "UPDATE PRODUCT" : "ADD PRODUCT"}</button>
-            {editingId && <button type="button" className="admin-secondary" onClick={() => {setEditingId(null);setForm(emptyProduct);}}>Cancel editing</button>}
+            {editingId && <button type="button" className="admin-secondary" onClick={() => {setEditingId(null);setForm(emptyProduct);setKeptImages([]);setImageFiles([]);}}>Cancel editing</button>}
           </form>
           <div className="admin-product-list"><h2>Catalogue</h2>{products.map(product => <article key={product.id} className="admin-product-row">{product.images[0] && <img src={product.images[0]} alt="" />}<div><strong>{product.name}</strong><span>Rs. {product.price.toLocaleString("en-PK")} · Stock {product.stock} · {product.is_active ? "Live" : "Hidden"}</span></div><button onClick={() => editProduct(product)}>Edit</button><button className="danger" onClick={() => void deleteProduct(product.id)}><Trash2 size={15} /></button></article>)}</div>
         </div>}
