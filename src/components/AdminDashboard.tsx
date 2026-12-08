@@ -240,7 +240,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
                 const selected = Array.from(e.target.files ?? []);
                 const valid = selected.filter(file => ALLOWED_IMAGE_TYPES.has(file.type) && file.size <= MAX_IMAGE_SIZE);
                 const available = Math.max(0, 10 - keptImages.length - imageFiles.length);
-                setImageFiles(current => [...current, ...valid].slice(0, available));
+                setImageFiles(current => [...current, ...valid].slice(0, 10 - keptImages.length));
                 if (valid.length !== selected.length) setMessage("Only JPG, PNG, WebP, AVIF or GIF images up to 10 MB each are accepted.");
                 else if (valid.length > available) setMessage(`Only ${available} more image(s) can be added. Maximum is 10.`);
                 else setMessage("");
