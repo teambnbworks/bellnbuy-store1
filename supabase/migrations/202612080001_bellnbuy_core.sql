@@ -263,3 +263,111 @@ drop policy if exists "Admins delete product images" on storage.objects;
 create policy "Admins delete product images"
   on storage.objects for delete
   using (bucket_id = 'product-images' and public.is_bellnbuy_admin());
+
+
+-- Explicit Data API grants: RLS and SQL privileges are both required.
+grant usage on schema public to anon, authenticated;
+grant select on public.products to anon, authenticated;
+grant select on public.reviews to anon, authenticated;
+grant select, insert, update, delete on public.products to authenticated;
+grant select, update on public.orders to authenticated;
+grant select on public.order_items to authenticated;
+grant select, update on public.reviews to authenticated;
+grant execute on function public.is_bellnbuy_admin() to anon, authenticated;
+
+-- Customer reviews must be tied to an actually delivered order.
+alter table public.reviews
+  add column if not exists order_id uuid references public.orders(id) on delete cascade;
+
+create unique index if not exists reviews_one_per_order_product
+  on public.reviews(order_id, product_id)
+  where order_id is not null;
+
+drop policy if exists "Public can submit reviews for moderation" on public.reviews;
+
+create or replace function public.submit_order_review(
+  p_order_number text,
+  p_phone text,
+  p_product_id uuid,
+  p_customer_name text,
+  p_rating integer,
+  p_review_text text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = pg_catalog, public, pg_temp
+as $$
+declare
+  v_order_id uuid;
+  v_review_id uuid;
+begin
+  if length(trim(coalesce(p_customer_name, ''))) not between 2 and 80 then
+    raise exception 'Please enter your name';
+  end if;
+  if p_rating not between 1 and 5 then
+    raise exception 'Rating must be between 1 and 5';
+  end if;
+  if length(trim(coalesce(p_review_text, ''))) not between 5 and 1200 then
+    raise exception 'Please enter a review between 5 and 1200 characters';
+  end if;
+
+  select o.id into v_order_id
+  from public.orders o
+  join public.order_items oi on oi.order_id = o.id
+  where o.order_number = upper(trim(p_order_number))
+    and regexp_replace(o.phone, '[^0-9]', '', 'g') =
+        regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g')
+    and o.status = 'delivered'
+    and oi.product_id = p_product_id
+  limit 1;
+
+  if v_order_id is null then
+    raise exception 'A delivered order containing this product could not be verified';
+  end if;
+
+  insert into public.reviews (
+    order_id, product_id, customer_name, rating, review_text, is_approved
+  ) values (
+    v_order_id, p_product_id, trim(p_customer_name), p_rating,
+    trim(p_review_text), false
+  ) returning id into v_review_id;
+
+  return v_review_id;
+exception
+  when unique_violation then
+    raise exception 'A review for this product has already been submitted for this order';
+end;
+$$;
+
+revoke all on function public.submit_order_review(text,text,uuid,text,integer,text) from public;
+grant execute on function public.submit_order_review(text,text,uuid,text,integer,text) to anon, authenticated;
+
+-- Customers can check only their own order by supplying both order number and phone.
+create or replace function public.get_order_status(
+  p_order_number text,
+  p_phone text
+)
+returns table(
+  order_number text,
+  status text,
+  created_at timestamptz,
+  subtotal_pkr integer,
+  delivery_fee_pkr integer,
+  total_pkr integer
+)
+language sql
+security definer
+set search_path = pg_catalog, public, pg_temp
+as $$
+  select o.order_number, o.status, o.created_at,
+         o.subtotal_pkr, o.delivery_fee_pkr, o.total_pkr
+  from public.orders o
+  where o.order_number = upper(trim(p_order_number))
+    and regexp_replace(o.phone, '[^0-9]', '', 'g') =
+        regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g')
+  limit 1;
+$$;
+
+revoke all on function public.get_order_status(text,text) from public;
+grant execute on function public.get_order_status(text,text) to anon, authenticated;
