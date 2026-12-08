@@ -115,7 +115,7 @@ export default function App() {
   const [cartOpen, setCartOpen] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [storeProducts, setStoreProducts] = useState<Product[]>(products);
-  const [adminOpen, setAdminOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(() => window.location.hash === "#/admin");
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
@@ -135,6 +135,7 @@ export default function App() {
 
   useEffect(() => {
     const onHashChange = () => {
+      setAdminOpen(window.location.hash === "#/admin");
       setRoute(getRouteFromHash());
       setMenuOpen(false);
       window.scrollTo({ top: 0, behavior: "instant" });
@@ -568,13 +569,11 @@ export default function App() {
             <a href="tel:03431285556">03431285556</a>
             <a href="tel:03452758681">03452758681</a>
             <span>Cash on Delivery · Rs.200 Delivery</span>
-            <button type="button" className="admin-footer-link" onClick={() => setAdminOpen(true)}>ADMIN LOGIN</button>
           </div>
         </div>
         <div className="footer-bottom">
           <span>© 2026 BELLnBUY. ALL RIGHTS RESERVED.</span>
           <span>MADE FOR EVERYDAY LUXURY.</span>
-          <button type="button" className="admin-footer-link" onClick={() => setAdminOpen(true)}>ADMIN</button>
           <a href="#home">BACK TO TOP ↑</a>
         </div>
       </footer>
