@@ -371,3 +371,41 @@ $$;
 
 revoke all on function public.get_order_status(text,text) from public;
 grant execute on function public.get_order_status(text,text) to anon, authenticated;
+
+
+-- Initial catalogue. Replace the temporary editorial photos with official product
+-- photography from the admin dashboard before opening the store to customers.
+insert into public.products
+  (name, slug, description, category, price_pkr, material, sizes, colors, images, stock, is_active, is_new_arrival)
+values
+  ('Oversized Essential Tee', 'oversized-essential-tee',
+   'A clean everyday essential with a relaxed oversized silhouette.',
+   'Oversized Tees', 1349, 'Premium Cotton · 240 GSM',
+   array['S','M','L','XL'], array['Black','White'],
+   array['https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=1200'], 20, true, true),
+  ('Signature Oversized Tee', 'signature-oversized-tee',
+   'A relaxed drop-shoulder fit with a minimal everyday look.',
+   'Oversized Tees', 1499, 'Premium Cotton · 240 GSM',
+   array['S','M','L','XL'], array['Black','White'],
+   array['https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=1200'], 20, true, true),
+  ('Minimal Everyday Tee', 'minimal-everyday-tee',
+   'Minimal by design and versatile by nature.',
+   'Essentials', 1349, 'Premium Cotton · 240 GSM',
+   array['S','M','L','XL'], array['Black','White'],
+   array['https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=1200'], 20, true, true),
+  ('Classic Drop Shoulder Tee', 'classic-drop-shoulder-tee',
+   'A timeless drop-shoulder staple with a comfortable relaxed fit.',
+   'Oversized Tees', 1499, 'Premium Cotton · 240 GSM',
+   array['S','M','L','XL'], array['Black','White'],
+   array['https://images.unsplash.com/photo-1503341455253-b2e723bb3dbb?w=1200'], 20, true, true),
+  ('Urban Essential Tee', 'urban-essential-tee',
+   'A versatile streetwear essential made for everyday movement.',
+   'Essentials', 1349, 'Premium Cotton · 240 GSM',
+   array['S','M','L','XL'], array['Black','White'],
+   array['https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=1200'], 20, true, true),
+  ('Premium Daily Tee', 'premium-daily-tee',
+   'An elevated daily essential with a clean, understated finish.',
+   'Essentials', 1499, 'Premium Cotton · 240 GSM',
+   array['S','M','L','XL'], array['Black','White'],
+   array['https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=1200'], 20, true, true)
+on conflict (slug) do nothing;
