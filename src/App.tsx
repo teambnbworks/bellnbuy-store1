@@ -25,6 +25,7 @@ type Product = {
   category: string;
   price: number;
   image: string;
+  images?: string[];
   badge?: string;
   color: string;
   description: string;
@@ -131,6 +132,7 @@ export default function App() {
   const [introVisible, setIntroVisible] = useState(false);
   const [selectedSize, setSelectedSize] = useState("L");
   const [selectedColor, setSelectedColor] = useState("Black");
+  const [selectedGalleryIndex, setSelectedGalleryIndex] = useState(0);
   const cursorRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -154,6 +156,7 @@ export default function App() {
       const mapped: Product[] = data.map((row: any) => ({
         id: String(row.id), name: row.name, category: row.category || "Oversized Tees",
         price: Number(row.price), image: Array.isArray(row.images) && row.images[0] ? row.images[0] : "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=1200",
+        images: Array.isArray(row.images) && row.images.length ? row.images : undefined,
         badge: row.is_new_arrival ? "NEW ARRIVAL" : undefined,
         color: Array.isArray(row.colors) && row.colors[0] ? row.colors[0] : "Black",
         description: row.description || "", createdAt: row.created_at,
@@ -255,6 +258,7 @@ export default function App() {
   }
 
   function openProduct(product: Product) {
+    setSelectedGalleryIndex(0);
     setSelectedSize("L");
     setSelectedColor(product.colors?.[0] ?? product.color);
     navigate(`/product/${product.id}`);
@@ -842,13 +846,20 @@ export default function App() {
 
         <section className="product-detail-layout">
           <div className="product-detail-gallery">
-            <div className="product-detail-image">
-              <img src={product.image} alt={product.name} />
+            <div className="product-detail-image product-carousel-frame">
+              <img src={(product.images?.[selectedGalleryIndex] ?? product.image)} alt={`${product.name} image ${selectedGalleryIndex + 1}`} />
               {product.badge && <span className="product-badge">{product.badge}</span>}
+              {(product.images?.length ?? 0) > 1 && <>
+                <button type="button" className="product-carousel-arrow previous" aria-label="Previous image" onClick={() => setSelectedGalleryIndex(index => (index - 1 + (product.images?.length ?? 1)) % (product.images?.length ?? 1))}>‹</button>
+                <button type="button" className="product-carousel-arrow next" aria-label="Next image" onClick={() => setSelectedGalleryIndex(index => (index + 1) % (product.images?.length ?? 1))}>›</button>
+              </>}
             </div>
+            {(product.images?.length ?? 0) > 1 && <div className="product-carousel-thumbnails">
+              {product.images!.map((url, index) => <button type="button" key={url} className={selectedGalleryIndex === index ? "active" : ""} onClick={() => setSelectedGalleryIndex(index)} aria-label={`Show image ${index + 1}`}><img src={url} alt="" /></button>)}
+            </div>}
             <div className="product-gallery-caption">
               <span>BELLnBUY / EVERYDAY ESSENTIALS</span>
-              <span>01 / 01</span>
+              <span>{String(selectedGalleryIndex + 1).padStart(2, "0")} / {String(product.images?.length ?? 1).padStart(2, "0")}</span>
             </div>
           </div>
 
