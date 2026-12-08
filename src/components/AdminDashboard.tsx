@@ -42,7 +42,9 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<"products" | "orders" | "reviews">("products");
+  const [tab, setTab] = useState<"products" | "upload" | "orders" | "reviews">("products");
+  const [productSearch, setProductSearch] = useState("");
+  const [orderFilter, setOrderFilter] = useState<"all" | "new" | "confirmed" | "processing" | "shipped" | "delivered" | "cancelled">("all");
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [orderItems, setOrderItems] = useState<AdminOrderItem[]>([]);
@@ -128,6 +130,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
   }
 
   function editProduct(product: AdminProduct) {
+    setTab("upload");
     setEditingId(product.id);
     setForm({
       name: product.name, slug: product.slug, description: product.description,
@@ -173,6 +176,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
       if (result.error) throw result.error;
       setForm(emptyProduct); setEditingId(null); setImageFiles([]); setKeptImages([]);
       setMessage("Product saved successfully. The storefront catalogue will refresh automatically.");
+      setTab("products");
       await loadDashboard();
     } catch (err) { setMessage(err instanceof Error ? err.message : "Could not save product"); }
     setBusy(false);
@@ -229,12 +233,30 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
         {message && <div className="admin-message">{message}</div>}
         <nav className="admin-tabs">
           <button className={tab === "products" ? "active" : ""} onClick={() => setTab("products")}><Package size={16} /> Products ({products.length})</button>
+          <button className={tab === "upload" ? "active" : ""} onClick={() => { setTab("upload"); setEditingId(null); setForm(emptyProduct); setKeptImages([]); setImageFiles([]); }}><ImagePlus size={16} /> New Upload</button>
           <button className={tab === "orders" ? "active" : ""} onClick={() => setTab("orders")}>Orders ({orders.length})</button>
           <button className={tab === "reviews" ? "active" : ""} onClick={() => setTab("reviews")}><Star size={16} /> Reviews ({reviews.filter(r => !r.is_approved).length} pending)</button>
         </nav>
-        {tab === "products" && <div className="admin-products-layout">
+        {tab === "products" && <section className="admin-product-list admin-product-list-full">
+          <div className="admin-section-heading"><div><span className="admin-section-eyebrow">STORE CATALOGUE</span><h2>All products</h2><p>{products.length} products in your store</p></div><button className="admin-new-upload" onClick={() => { setTab("upload"); setEditingId(null); setForm(emptyProduct); setKeptImages([]); setImageFiles([]); }}><ImagePlus size={17} /> NEW UPLOAD</button></div>
+          <input className="admin-search" type="search" placeholder="Search products by name, category or SKU…" value={productSearch} onChange={e => setProductSearch(e.target.value)} />
+          <div className="admin-product-table">
+            <div className="admin-product-table-head"><span>PRODUCT</span><span>PRICE</span><span>STOCK</span><span>VISIBILITY</span><span>ACTIONS</span></div>
+            {products.filter(product => [product.name, product.category, product.slug].join(" ").toLowerCase().includes(productSearch.trim().toLowerCase())).map(product => <article key={product.id} className="admin-product-row admin-product-row-full">
+              {product.images?.[0] ? <img src={product.images[0]} alt={product.name} /> : <div className="admin-product-placeholder"><Package size={20} /></div>}
+              <div className="admin-product-name"><strong>{product.name}</strong><span>{product.category} · {product.sizes?.join(" / ") || "Sizes not set"}</span></div>
+              <strong className="admin-product-price">Rs. {Number(product.price).toLocaleString("en-PK")}</strong>
+              <span className={product.stock <= 3 ? "admin-stock-low" : "admin-stock"}>{product.stock} units</span>
+              <span className={product.is_active ? "admin-visibility-live" : "admin-visibility-hidden"}>{product.is_active ? "LIVE" : "HIDDEN"}{product.is_new_arrival ? " · NEW" : ""}</span>
+              <div className="admin-product-actions"><button onClick={() => editProduct(product)}>EDIT</button><button className="danger" onClick={() => void deleteProduct(product.id)} aria-label={`Delete ${product.name}`}><Trash2 size={15} /></button></div>
+            </article>)}
+            {products.length > 0 && products.filter(product => [product.name, product.category, product.slug].join(" ").toLowerCase().includes(productSearch.trim().toLowerCase())).length === 0 && <p className="admin-empty-state">No products match your search.</p>}
+            {products.length === 0 && <p className="admin-empty-state">No products yet. Use New Upload to add your first product.</p>}
+          </div>
+        </section>}
+        {tab === "upload" && <div className="admin-products-layout admin-upload-layout">
           <form className="admin-product-form" onSubmit={saveProduct}>
-            <h2>{editingId ? "Edit product" : "Add new product"}</h2>
+            <div className="admin-section-heading"><div><span className="admin-section-eyebrow">PRODUCT MANAGEMENT</span><h2>{editingId ? "Edit product" : "New product upload"}</h2><p>Upload product details and up to 10 images</p></div><button type="button" className="admin-upload-back" onClick={() => { setTab("products"); setEditingId(null); setForm(emptyProduct); setKeptImages([]); setImageFiles([]); }}>BACK TO PRODUCTS</button></div>
             <label>Product name<input required value={form.name} onChange={e => setForm({...form,name:e.target.value})} /></label>
             <label>Slug<input value={form.slug} onChange={e => setForm({...form,slug:e.target.value})} placeholder="Auto-generated if blank" /></label>
             <label>Description<textarea value={form.description} onChange={e => setForm({...form,description:e.target.value})} /></label>
@@ -277,26 +299,45 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
             <button className="admin-primary" disabled={busy}>{busy ? "SAVING…" : editingId ? "UPDATE PRODUCT" : "ADD PRODUCT"}</button>
             {editingId && <button type="button" className="admin-secondary" onClick={() => {setEditingId(null);setForm(emptyProduct);setKeptImages([]);setImageFiles([]);}}>Cancel editing</button>}
           </form>
-          <div className="admin-product-list"><h2>Catalogue</h2>{products.map(product => <article key={product.id} className="admin-product-row">{product.images[0] && <img src={product.images[0]} alt="" />}<div><strong>{product.name}</strong><span>Rs. {product.price.toLocaleString("en-PK")} · Stock {product.stock} · {product.is_active ? "Live" : "Hidden"}</span></div><button onClick={() => editProduct(product)}>Edit</button><button className="danger" onClick={() => void deleteProduct(product.id)}><Trash2 size={15} /></button></article>)}</div>
         </div>}
-        {tab === "orders" && <div className="admin-order-list"><h2>Customer orders</h2>{orders.length === 0 && <p>No orders yet.</p>}{orders.map(order => {
-          const items = orderItems.filter(item => item.order_id === order.id);
-          return <article className="admin-order-card admin-order-card-detailed" key={order.id}>
-            <div className="admin-order-main">
-              <div className="admin-order-heading"><strong>{order.order_number}</strong><span className="admin-order-date">{new Date(order.created_at).toLocaleString()}</span></div>
-              <div className="admin-order-customer"><strong>{order.customer_name}</strong><span>{order.customer_phone}</span>{order.customer_email && <span>{order.customer_email}</span>}</div>
-              <span>{[order.delivery_address, order.delivery_area, order.delivery_city, order.delivery_province].filter(Boolean).join(", ")}</span>
-              {order.customer_note && <span className="admin-order-note">Note: {order.customer_note}</span>}
-              <div className="admin-order-items"><strong>Ordered products ({items.length})</strong>{items.length === 0 ? <span>Product details not found for this order.</span> : items.map(item => <div className="admin-order-item" key={item.id}>
-                <div><strong>{item.product_name}</strong><span>Size: {item.size} · Colour: {item.color} · Qty: {item.quantity}</span></div>
-                <span>Rs. {Number(item.total_price).toLocaleString("en-PK")}<small>Rs. {Number(item.unit_price).toLocaleString("en-PK")} each</small></span>
-              </div>)}</div>
-              <div className="admin-order-totals"><span>Subtotal: Rs. {Number(order.subtotal).toLocaleString("en-PK")}</span><span>Delivery: Rs. {Number(order.delivery_fee).toLocaleString("en-PK")}</span><strong>Total: Rs. {Number(order.total_amount).toLocaleString("en-PK")}</strong></div>
-              <span>Payment: {order.payment_method || "COD"}</span>
-            </div>
-            <div className="admin-order-actions"><strong>Rs. {Number(order.total_amount).toLocaleString("en-PK")}</strong><select aria-label={`Status for ${order.order_number}`} value={order.status} onChange={e => void changeOrderStatus(order.id,e.target.value)}>{["new","confirmed","processing","shipped","delivered","cancelled"].map(s => <option key={s} value={s}>{s.toUpperCase()}</option>)}</select></div>
-          </article>;
-        })}</div>}
+        {tab === "orders" && <div className="admin-order-workspace">
+          <div className="admin-section-heading"><div><span className="admin-section-eyebrow">ORDER MANAGEMENT</span><h2>Orders overview</h2><p>Track every customer order from arrival to delivery</p></div><span className="admin-order-updated">{orders.length} total orders</span></div>
+          <div className="admin-order-stats">
+            <article><span>TOTAL ORDERS</span><strong>{orders.length}</strong><small>All customer orders</small></article>
+            <article><span>NEW ORDERS</span><strong>{orders.filter(o => o.status === "new").length}</strong><small>Need your attention</small></article>
+            <article><span>CONFIRMED</span><strong>{orders.filter(o => o.status === "confirmed").length}</strong><small>Accepted orders</small></article>
+            <article><span>PENDING / PROCESSING</span><strong>{orders.filter(o => o.status === "processing").length}</strong><small>Being prepared</small></article>
+            <article><span>SHIPPED</span><strong>{orders.filter(o => o.status === "shipped").length}</strong><small>On the way</small></article>
+            <article><span>DONE / DELIVERED</span><strong>{orders.filter(o => o.status === "delivered").length}</strong><small>Completed orders</small></article>
+            <article className="admin-order-value-card"><span>TOTAL ORDER VALUE</span><strong>Rs. {orders.reduce((sum,o) => sum + Number(o.total_amount || 0),0).toLocaleString("en-PK")}</strong><small>Value of all listed orders</small></article>
+          </div>
+          <div className="admin-order-filters" aria-label="Filter orders by status">
+            {[{key:"all",label:"All orders"},{key:"new",label:"New"},{key:"confirmed",label:"Confirmed"},{key:"processing",label:"Pending"},{key:"shipped",label:"Shipped"},{key:"delivered",label:"Done"},{key:"cancelled",label:"Cancelled"}].map(filter => <button key={filter.key} className={orderFilter === filter.key ? "active" : ""} onClick={() => setOrderFilter(filter.key as typeof orderFilter)}>{filter.label}<span>{filter.key === "all" ? orders.length : orders.filter(o => o.status === filter.key).length}</span></button>)}
+          </div>
+          <div className="admin-order-list admin-order-list-board">
+            <div className="admin-order-list-heading"><h3>{({all:"All orders",new:"New orders",confirmed:"Confirmed orders",processing:"Pending / processing orders",shipped:"Shipped orders",delivered:"Completed orders",cancelled:"Cancelled orders"} as Record<string,string>)[orderFilter]}</h3><span>{orders.filter(order => orderFilter === "all" || order.status === orderFilter).length} orders</span></div>
+            {orders.filter(order => orderFilter === "all" || order.status === orderFilter).length === 0 && <p className="admin-empty-state">No orders in this section yet.</p>}
+            {orders.filter(order => orderFilter === "all" || order.status === orderFilter).map(order => {
+              const items = orderItems.filter(item => item.order_id === order.id);
+              const statusLabel = ({new:"NEW",confirmed:"CONFIRMED",processing:"PENDING",shipped:"SHIPPED",delivered:"DONE",cancelled:"CANCELLED"} as Record<string,string>)[order.status] ?? order.status.toUpperCase();
+              return <article className="admin-order-card admin-order-card-detailed" key={order.id}>
+                <div className="admin-order-main">
+                  <div className="admin-order-heading"><strong>{order.order_number}</strong><span className={`admin-order-status status-${order.status}`}>{statusLabel}</span><span className="admin-order-date">{new Date(order.created_at).toLocaleString()}</span></div>
+                  <div className="admin-order-customer"><strong>{order.customer_name}</strong><span>{order.customer_phone}</span>{order.customer_email && <span>{order.customer_email}</span>}</div>
+                  <span>{[order.delivery_address, order.delivery_area, order.delivery_city, order.delivery_province].filter(Boolean).join(", ")}</span>
+                  {order.customer_note && <span className="admin-order-note">Note: {order.customer_note}</span>}
+                  <div className="admin-order-items"><strong>Ordered products ({items.length})</strong>{items.length === 0 ? <span>Product details not found for this order.</span> : items.map(item => <div className="admin-order-item" key={item.id}>
+                    <div><strong>{item.product_name}</strong><span>Size: {item.size} · Colour: {item.color} · Qty: {item.quantity}</span></div>
+                    <span>Rs. {Number(item.total_price).toLocaleString("en-PK")}<small>Rs. {Number(item.unit_price).toLocaleString("en-PK")} each</small></span>
+                  </div>)}</div>
+                  <div className="admin-order-totals"><span>Subtotal: Rs. {Number(order.subtotal).toLocaleString("en-PK")}</span><span>Delivery: Rs. {Number(order.delivery_fee).toLocaleString("en-PK")}</span><strong>Total: Rs. {Number(order.total_amount).toLocaleString("en-PK")}</strong></div>
+                  <span>Payment: {order.payment_method || "COD"}</span>
+                </div>
+                <div className="admin-order-actions"><strong>Rs. {Number(order.total_amount).toLocaleString("en-PK")}</strong><label>UPDATE STATUS<select aria-label={`Status for ${order.order_number}`} value={order.status} onChange={e => void changeOrderStatus(order.id,e.target.value)}>{["new","confirmed","processing","shipped","delivered","cancelled"].map(status => <option key={status} value={status}>{status === "new" ? "NEW ORDER" : status === "processing" ? "PENDING / PROCESSING" : status === "delivered" ? "DONE / DELIVERED" : status.toUpperCase()}</option>)}</select></label></div>
+              </article>;
+            })}
+          </div>
+        </div>}
         {tab === "reviews" && <div className="admin-review-list"><h2>Customer reviews</h2>{reviews.length === 0 && <p>No reviews submitted yet.</p>}{reviews.map(review => <article className="admin-review-card" key={review.id}><div><strong>{review.customer_name} · {"★".repeat(review.rating)}</strong><span>{review.products?.name ?? "Product"}</span><p>{review.review_text}</p></div><span className={review.is_approved ? "review-approved" : "review-pending"}>{review.is_approved ? "Published" : "Pending"}</span><button onClick={() => void moderateReview(review.id,!review.is_approved)}>{review.is_approved ? "Hide" : "Approve"}</button></article>)}</div>}
       </section>
     </div>
