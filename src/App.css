@@ -2156,3 +2156,124 @@ body.has-cursor-glow .cursor-glow.is-hovering {
   .product-reviews { padding:55px 6%; }
   .review-submit-form { padding:18px; }
 }
+
+
+/* Product detail refinement: aligned controls, readable typography and responsive layout */
+.product-detail-page {
+  width: min(1440px, 100%);
+  margin: 0 auto;
+  padding: clamp(28px, 5vw, 76px) clamp(22px, 7.5vw, 110px) 90px;
+  font-family: 'Manrope', 'DM Sans', sans-serif;
+}
+.product-detail-breadcrumb {
+  display:flex; align-items:center; flex-wrap:wrap; gap:12px;
+  margin-bottom:clamp(28px,4vw,58px); color:#81877d;
+  font-size:10px; letter-spacing:.12em; line-height:1.5;
+}
+.product-detail-breadcrumb button {
+  display:inline-flex; align-items:center; gap:7px; border:0; padding:0;
+  background:transparent; color:#52634f; font:inherit; cursor:pointer;
+}
+.product-detail-layout {
+  display:grid; grid-template-columns:minmax(0,1.05fr) minmax(360px,.95fr);
+  align-items:start; gap:clamp(38px,6vw,88px);
+}
+.product-detail-gallery { display:block; min-width:0; }
+.product-detail-image {
+  position:relative; overflow:hidden; width:100%; border-radius:3px;
+  background:#eeefe9; aspect-ratio: .86;
+}
+.product-detail-image img {
+  display:block; width:100%; height:100%; object-fit:cover;
+}
+.product-detail-image .product-badge {
+  position:absolute; top:18px; left:18px; z-index:1;
+}
+.product-gallery-caption {
+  display:flex; justify-content:space-between; gap:12px; padding-top:13px;
+  color:#81877d; font-size:9px; letter-spacing:.13em;
+}
+.product-detail-info {
+  position:sticky; top:100px; min-width:0; padding:0;
+  font-family:'Manrope','DM Sans',sans-serif;
+}
+.product-detail-info > .eyebrow {
+  display:block; margin:0 0 22px; color:#73816e;
+  font-size:11px; font-weight:700; letter-spacing:.2em;
+}
+.product-detail-info h1 {
+  max-width:650px; margin:0 0 24px; color:#20251f;
+  font-family:'Manrope',sans-serif; font-size:clamp(42px,5.3vw,70px);
+  font-weight:700; line-height:1.04; letter-spacing:-.065em;
+  text-wrap:balance;
+}
+.product-detail-price {
+  display:block; margin:0 0 25px; color:#20251f;
+  font-family:'Manrope',sans-serif; font-size:27px; font-weight:700;
+  letter-spacing:-.035em;
+}
+.product-detail-description {
+  max-width:510px; margin:0 0 24px; color:#7c8278;
+  font-family:'DM Sans',sans-serif; font-size:15px; line-height:1.9;
+}
+.product-detail-meta {
+  display:flex; flex-wrap:wrap; gap:10px 20px; margin:0 0 32px;
+  padding:18px 0; border-top:1px solid #e4e7de; border-bottom:1px solid #e4e7de;
+}
+.product-detail-meta span,
+.product-delivery-note span:first-child {
+  display:inline-flex; align-items:center; gap:7px;
+  color:#475747; font-size:10px; font-weight:600; line-height:1.5;
+  letter-spacing:.045em;
+}
+.product-detail-meta svg,
+.product-delivery-note svg { flex:0 0 auto; color:#6f8b6b; }
+.product-options { display:grid; gap:23px; margin:0 0 27px; }
+.option-group { display:grid; gap:11px; min-width:0; }
+.option-heading {
+  display:flex; justify-content:space-between; align-items:center; gap:14px;
+  color:#53634f; font-size:10px; font-weight:700; letter-spacing:.12em;
+}
+.option-heading span:last-child { color:#899184; font-size:9px; }
+.option-values { display:flex; flex-wrap:wrap; gap:9px; }
+.option-button {
+  min-width:49px; min-height:45px; padding:0 17px;
+  border:1px solid #d8ded3; border-radius:3px; background:transparent;
+  color:#263329; font-family:'Manrope',sans-serif; font-size:13px;
+  font-weight:600; transition:background .2s,border-color .2s,color .2s;
+  cursor:pointer;
+}
+.option-button:hover { border-color:#183c2b; }
+.option-button.selected {
+  border-color:#183c2b; background:#183c2b; color:#fff;
+}
+.option-button.color-option { min-width:88px; }
+.product-add-button {
+  display:flex; width:100%; min-height:64px; align-items:center;
+  justify-content:space-between; gap:18px; padding:0 25px;
+  font-family:'Manrope',sans-serif; font-size:11px; font-weight:800;
+  letter-spacing:.16em;
+}
+.product-add-button:disabled { opacity:.5; cursor:not-allowed; }
+.product-delivery-note {
+  display:grid; gap:8px; margin-top:19px; color:#778174;
+  font-family:'DM Sans',sans-serif; font-size:12px; line-height:1.65;
+}
+.product-delivery-note span { display:flex; align-items:flex-start; gap:8px; }
+.product-delivery-note span:last-child { padding-left:24px; }
+@media(max-width:900px) {
+  .product-detail-layout { grid-template-columns:minmax(0,1fr); gap:30px; }
+  .product-detail-gallery { max-width:720px; width:100%; margin:0 auto; }
+  .product-detail-image { aspect-ratio:1 / 1.05; }
+  .product-detail-info { position:static; max-width:720px; width:100%; margin:0 auto; }
+}
+@media(max-width:600px) {
+  .product-detail-page { padding:22px 5.5% 65px; }
+  .product-detail-info h1 { font-size:clamp(38px,11vw,54px); }
+  .product-detail-price { font-size:23px; }
+  .product-detail-description { font-size:13px; }
+  .product-detail-meta { gap:9px 13px; }
+  .product-detail-meta span { font-size:9px; }
+  .option-button { min-width:46px; min-height:43px; }
+  .product-add-button { min-height:58px; }
+}
