@@ -96,8 +96,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
     setBusy(false);
   }
 
-  async function signUp(event: FormEvent) {
-    event.preventDefault();
+  async function signUp() {
     if (!supabase) return;
     setBusy(true); setMessage("");
     const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
@@ -196,7 +195,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
           <label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} minLength={8} required /></label>
           <button className="admin-primary" disabled={busy}>{busy ? "PLEASE WAIT…" : "SIGN IN"}</button>
         </form>
-        <button className="admin-secondary" onClick={() => void signUp({ preventDefault: () => {} } as FormEvent)}>Create first admin account</button>
+        <button className="admin-secondary" onClick={() => void signUp()}>Create first admin account</button>
         {message && <p className="admin-message">{message}</p>}
       </section>
     </div>
