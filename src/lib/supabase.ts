@@ -1,10 +1,11 @@
 import { createClient } from "@supabase/supabase-js";
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const url = (import.meta.env.VITE_SUPABASE_URL || "https://odmpuxpahvzuckenscyd.supabase.co") as string;
 const key = (
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-  import.meta.env.VITE_SUPABASE_ANON_KEY
-) as string | undefined;
+  import.meta.env.VITE_SUPABASE_ANON_KEY ||
+  "sb_publishable_HsE3mnnIm05Yz1T0uF9F0A_kLc3xSc"
+) as string;
 
 export const isSupabaseConfigured = Boolean(url && key);
 
