@@ -1,0 +1,242 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { supabase } from "../lib/supabase";
+import { ArrowLeft, ImagePlus, LogOut, Package, RefreshCw, ShieldCheck, Star, Trash2 } from "lucide-react";
+import "./AdminDashboard.css";
+
+type AdminProduct = {
+  id: string; name: string; slug: string; description: string; category: string;
+  price_pkr: number; compare_at_price_pkr: number | null; material: string;
+  sizes: string[]; colors: string[]; images: string[]; stock: number;
+  is_active: boolean; is_new_arrival: boolean;
+};
+type AdminOrder = {
+  id: string; order_number: string; customer_name: string; phone: string;
+  shipping_address: string; city: string; province: string; total_pkr: number;
+  status: string; created_at: string;
+};
+type AdminReview = {
+  id: string; customer_name: string; rating: number; review_text: string;
+  is_approved: boolean; created_at: string; product_id: string;
+  products?: { name: string } | null;
+};
+
+const emptyProduct = {
+  name: "", slug: "", description: "", category: "Oversized Tees",
+  price_pkr: "1349", compare_at_price_pkr: "", material: "Premium Cotton · 240 GSM",
+  sizes: "S, M, L, XL", colors: "Black, White", stock: "20",
+  is_active: true, is_new_arrival: true,
+};
+
+export default function AdminDashboard({ onClose }: { onClose: () => void }) {
+  const [email, setEmail] = useState("teambnbworks@gmail.com");
+  const [password, setPassword] = useState("");
+  const [userEmail, setUserEmail] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<"products" | "orders" | "reviews">("products");
+  const [products, setProducts] = useState<AdminProduct[]>([]);
+  const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [reviews, setReviews] = useState<AdminReview[]>([]);
+  const [form, setForm] = useState(emptyProduct);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+
+  async function loadDashboard() {
+    if (!supabase) return;
+    setBusy(true);
+    const [p, o, r] = await Promise.all([
+      supabase.from("products").select("*").order("created_at", { ascending: false }),
+      supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(100),
+      supabase.from("reviews").select("*, products(name)").order("created_at", { ascending: false }).limit(100),
+    ]);
+    if (p.error) setMessage(p.error.message); else setProducts((p.data ?? []) as AdminProduct[]);
+    if (o.error) setMessage(o.error.message); else setOrders((o.data ?? []) as AdminOrder[]);
+    if (r.error) setMessage(r.error.message); else setReviews((r.data ?? []) as AdminReview[]);
+    setBusy(false);
+  }
+
+  useEffect(() => {
+    let alive = true;
+    async function checkSession() {
+      if (!supabase) return;
+      const { data } = await supabase.auth.getSession();
+      const current = data.session?.user;
+      if (!alive || !current) return;
+      setUserEmail(current.email ?? "");
+      if (current.app_metadata?.role === "admin") {
+        setIsAdmin(true);
+        await loadDashboard();
+      }
+    }
+    void checkSession();
+    return () => { alive = false; };
+  }, []);
+
+  async function becomeAdmin() {
+    if (!supabase) return;
+    const { error } = await supabase.functions.invoke("claim-admin", { body: {} });
+    if (error) throw error;
+    const { data, error: refreshError } = await supabase.auth.refreshSession();
+    if (refreshError) throw refreshError;
+    if (data.user?.app_metadata?.role !== "admin") throw new Error("Admin role could not be verified. Please sign out and sign in again.");
+    setUserEmail(data.user.email ?? "");
+    setIsAdmin(true);
+    await loadDashboard();
+  }
+
+  async function signIn(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase) return;
+    setBusy(true); setMessage("");
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (error) { setMessage(error.message); setBusy(false); return; }
+    try { await becomeAdmin(); }
+    catch (err) { setMessage(err instanceof Error ? err.message : "Admin verification failed"); }
+    setBusy(false);
+  }
+
+  async function signUp(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase) return;
+    setBusy(true); setMessage("");
+    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
+    if (error) setMessage(error.message);
+    else if (data.session) {
+      try { await becomeAdmin(); } catch (err) { setMessage(err instanceof Error ? err.message : "Admin verification failed"); }
+    } else {
+      setMessage("Account created. Verify your email, then sign in here to activate the administrator account.");
+    }
+    setBusy(false);
+  }
+
+  async function signOut() {
+    if (!supabase) return;
+    await supabase.auth.signOut();
+    setIsAdmin(false); setUserEmail(""); setPassword("");
+  }
+
+  function editProduct(product: AdminProduct) {
+    setEditingId(product.id);
+    setForm({
+      name: product.name, slug: product.slug, description: product.description,
+      category: product.category, price_pkr: String(product.price_pkr),
+      compare_at_price_pkr: product.compare_at_price_pkr ? String(product.compare_at_price_pkr) : "",
+      material: product.material, sizes: product.sizes.join(", "), colors: product.colors.join(", "),
+      stock: String(product.stock), is_active: product.is_active, is_new_arrival: product.is_new_arrival,
+    });
+    setImageFile(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function saveProduct(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase) return;
+    setBusy(true); setMessage("");
+    try {
+      let images = editingId ? (products.find(p => p.id === editingId)?.images ?? []) : [];
+      if (imageFile) {
+        const safeName = imageFile.name.replace(/[^a-zA-Z0-9._-]/g, "-");
+        const path = `${Date.now()}-${safeName}`;
+        const { error: uploadError } = await supabase.storage.from("product-images").upload(path, imageFile, { upsert: false });
+        if (uploadError) throw uploadError;
+        const { data } = supabase.storage.from("product-images").getPublicUrl(path);
+        images = [data.publicUrl, ...images];
+      }
+      const payload = {
+        name: form.name.trim(), slug: (form.slug || form.name).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+        description: form.description.trim(), category: form.category,
+        price_pkr: Number(form.price_pkr), compare_at_price_pkr: form.compare_at_price_pkr ? Number(form.compare_at_price_pkr) : null,
+        material: form.material.trim(), sizes: form.sizes.split(",").map(x => x.trim()).filter(Boolean),
+        colors: form.colors.split(",").map(x => x.trim()).filter(Boolean),
+        stock: Number(form.stock), images, is_active: form.is_active, is_new_arrival: form.is_new_arrival,
+        updated_at: new Date().toISOString(),
+      };
+      const result = editingId
+        ? await supabase.from("products").update(payload).eq("id", editingId)
+        : await supabase.from("products").insert(payload);
+      if (result.error) throw result.error;
+      setForm(emptyProduct); setEditingId(null); setImageFile(null);
+      setMessage("Product saved successfully. The storefront catalogue will refresh automatically.");
+      await loadDashboard();
+    } catch (err) { setMessage(err instanceof Error ? err.message : "Could not save product"); }
+    setBusy(false);
+  }
+
+  async function deleteProduct(id: string) {
+    if (!supabase || !window.confirm("Delete this product? This cannot be undone.")) return;
+    const { error } = await supabase.from("products").delete().eq("id", id);
+    if (error) setMessage(error.message); else await loadDashboard();
+  }
+
+  async function changeOrderStatus(id: string, status: string) {
+    if (!supabase) return;
+    const { error } = await supabase.from("orders").update({ status, updated_at: new Date().toISOString() }).eq("id", id);
+    if (error) setMessage(error.message); else await loadDashboard();
+  }
+
+  async function moderateReview(id: string, approved: boolean) {
+    if (!supabase) return;
+    const { error } = await supabase.from("reviews").update({ is_approved: approved }).eq("id", id);
+    if (error) setMessage(error.message); else await loadDashboard();
+  }
+
+  if (!supabase) return <div className="admin-overlay"><section className="admin-panel"><button className="admin-back" onClick={onClose}><ArrowLeft /> Back to store</button><h1>Admin setup required</h1><p>Add your Supabase URL and publishable key to the Codespace environment file to enable the dashboard.</p></section></div>;
+
+  if (!isAdmin) return (
+    <div className="admin-overlay">
+      <section className="admin-auth-card">
+        <button className="admin-back" onClick={onClose}><ArrowLeft /> Back to store</button>
+        <ShieldCheck size={34} />
+        <span className="admin-kicker">BELLnBUY / SECURE ACCESS</span>
+        <h1>Store administration.</h1>
+        <p>Sign in with the authorised store email. Only teambnbworks@gmail.com can receive administrator access.</p>
+        <form onSubmit={signIn}>
+          <label>Email<input type="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
+          <label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} minLength={8} required /></label>
+          <button className="admin-primary" disabled={busy}>{busy ? "PLEASE WAIT…" : "SIGN IN"}</button>
+        </form>
+        <button className="admin-secondary" onClick={() => void signUp({ preventDefault: () => {} } as FormEvent)}>Create first admin account</button>
+        {message && <p className="admin-message">{message}</p>}
+      </section>
+    </div>
+  );
+
+  return (
+    <div className="admin-overlay">
+      <section className="admin-panel">
+        <header className="admin-header">
+          <div><span className="admin-kicker">BELLnBUY / CONTROL ROOM</span><h1>Store dashboard.</h1><p>{userEmail}</p></div>
+          <div className="admin-header-actions"><button onClick={() => void loadDashboard()}><RefreshCw size={16} /> Refresh</button><button onClick={() => void signOut()}><LogOut size={16} /> Sign out</button><button onClick={onClose}><ArrowLeft size={16} /> Store</button></div>
+        </header>
+        {message && <div className="admin-message">{message}</div>}
+        <nav className="admin-tabs">
+          <button className={tab === "products" ? "active" : ""} onClick={() => setTab("products")}><Package size={16} /> Products ({products.length})</button>
+          <button className={tab === "orders" ? "active" : ""} onClick={() => setTab("orders")}>Orders ({orders.length})</button>
+          <button className={tab === "reviews" ? "active" : ""} onClick={() => setTab("reviews")}><Star size={16} /> Reviews ({reviews.filter(r => !r.is_approved).length} pending)</button>
+        </nav>
+        {tab === "products" && <div className="admin-products-layout">
+          <form className="admin-product-form" onSubmit={saveProduct}>
+            <h2>{editingId ? "Edit product" : "Add new product"}</h2>
+            <label>Product name<input required value={form.name} onChange={e => setForm({...form,name:e.target.value})} /></label>
+            <label>Slug<input value={form.slug} onChange={e => setForm({...form,slug:e.target.value})} placeholder="Auto-generated if blank" /></label>
+            <label>Description<textarea value={form.description} onChange={e => setForm({...form,description:e.target.value})} /></label>
+            <div className="admin-form-row"><label>Price (PKR)<input type="number" min="0" required value={form.price_pkr} onChange={e => setForm({...form,price_pkr:e.target.value})} /></label><label>Compare price<input type="number" min="0" value={form.compare_at_price_pkr} onChange={e => setForm({...form,compare_at_price_pkr:e.target.value})} /></label></div>
+            <div className="admin-form-row"><label>Category<input value={form.category} onChange={e => setForm({...form,category:e.target.value})} /></label><label>Stock<input type="number" min="0" value={form.stock} onChange={e => setForm({...form,stock:e.target.value})} /></label></div>
+            <label>Material<input value={form.material} onChange={e => setForm({...form,material:e.target.value})} /></label>
+            <label>Sizes (comma separated)<input value={form.sizes} onChange={e => setForm({...form,sizes:e.target.value})} /></label>
+            <label>Colours (comma separated)<input value={form.colors} onChange={e => setForm({...form,colors:e.target.value})} /></label>
+            <label className="admin-file-label"><ImagePlus size={17} /> Product image<input type="file" accept="image/*" onChange={e => setImageFile(e.target.files?.[0] ?? null)} /></label>
+            <label className="admin-check"><input type="checkbox" checked={form.is_active} onChange={e => setForm({...form,is_active:e.target.checked})} /> Visible on storefront</label>
+            <label className="admin-check"><input type="checkbox" checked={form.is_new_arrival} onChange={e => setForm({...form,is_new_arrival:e.target.checked})} /> Show in New Arrivals</label>
+            <button className="admin-primary" disabled={busy}>{busy ? "SAVING…" : editingId ? "UPDATE PRODUCT" : "ADD PRODUCT"}</button>
+            {editingId && <button type="button" className="admin-secondary" onClick={() => {setEditingId(null);setForm(emptyProduct);}}>Cancel editing</button>}
+          </form>
+          <div className="admin-product-list"><h2>Catalogue</h2>{products.map(product => <article key={product.id} className="admin-product-row">{product.images[0] && <img src={product.images[0]} alt="" />}<div><strong>{product.name}</strong><span>Rs. {product.price_pkr.toLocaleString("en-PK")} · Stock {product.stock} · {product.is_active ? "Live" : "Hidden"}</span></div><button onClick={() => editProduct(product)}>Edit</button><button className="danger" onClick={() => void deleteProduct(product.id)}><Trash2 size={15} /></button></article>)}</div>
+        </div>}
+        {tab === "orders" && <div className="admin-order-list"><h2>Customer orders</h2>{orders.length === 0 && <p>No orders yet.</p>}{orders.map(order => <article className="admin-order-card" key={order.id}><div><strong>{order.order_number}</strong><span>{order.customer_name} · {order.phone}</span><span>{order.shipping_address}, {order.city}, {order.province}</span><small>{new Date(order.created_at).toLocaleString()}</small></div><strong>Rs. {order.total_pkr.toLocaleString("en-PK")}</strong><select value={order.status} onChange={e => void changeOrderStatus(order.id,e.target.value)}>{["pending","confirmed","processing","shipped","delivered","cancelled"].map(s => <option key={s} value={s}>{s.toUpperCase()}</option>)}</select></article>)}</div>}
+        {tab === "reviews" && <div className="admin-review-list"><h2>Customer reviews</h2>{reviews.length === 0 && <p>No reviews submitted yet.</p>}{reviews.map(review => <article className="admin-review-card" key={review.id}><div><strong>{review.customer_name} · {"★".repeat(review.rating)}</strong><span>{review.products?.name ?? "Product"}</span><p>{review.review_text}</p></div><span className={review.is_approved ? "review-approved" : "review-pending"}>{review.is_approved ? "Published" : "Pending"}</span><button onClick={() => void moderateReview(review.id,!review.is_approved)}>{review.is_approved ? "Hide" : "Approve"}</button></article>)}</div>}
+      </section>
+    </div>
+  );
+}
