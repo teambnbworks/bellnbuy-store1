@@ -459,10 +459,10 @@ export default function App() {
             {menuOpen ? <X /> : <Menu />}
           </button>
           <nav className="desktop-nav" aria-label="Main navigation">
-            <a href="#shop">SHOP</a>
-            <a href="#new-arrivals">NEW ARRIVALS</a>
-            <a href="#about">OUR STORY</a>
-            <a href="#/collections" onClick={() => navigate("/collections")}>COLLECTIONS</a>
+            <a href="#shop">{siteText("nav_shop")}</a>
+            <a href="#new-arrivals">{siteText("nav_arrivals")}</a>
+            <a href="#about">{siteText("nav_story")}</a>
+            <a href="#/collections" onClick={() => navigate("/collections")}>{siteText("nav_collections")}</a>
           </nav>
           <a
             href="#home"
@@ -501,9 +501,9 @@ export default function App() {
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
               >
-                <a href="#shop" onClick={() => setMenuOpen(false)}>SHOP</a>
-                <a href="#new-arrivals" onClick={() => setMenuOpen(false)}>NEW ARRIVALS</a>
-                <a href="#about" onClick={() => setMenuOpen(false)}>OUR STORY</a>
+                <a href="#shop" onClick={() => setMenuOpen(false)}>{siteText("nav_shop")}</a>
+                <a href="#new-arrivals" onClick={() => setMenuOpen(false)}>{siteText("nav_arrivals")}</a>
+                <a href="#about" onClick={() => setMenuOpen(false)}>{siteText("nav_story")}</a>
                 <a
                   href="#/collections"
                   onClick={() => {
@@ -511,9 +511,9 @@ export default function App() {
                     navigate("/collections");
                   }}
                 >
-                  COLLECTIONS
+                  {siteText("nav_collections")}
                 </a>
-                <a href="#contact" onClick={() => setMenuOpen(false)}>CONTACT</a>
+                <a href="#contact" onClick={() => setMenuOpen(false)}>{siteText("nav_contact")}</a>
               </motion.div>
             )}
           </AnimatePresence>
@@ -566,33 +566,33 @@ export default function App() {
               rel="noreferrer"
               className="social-link"
             >
-              <ArrowUpRight size={19} /> INSTAGRAM
+              <ArrowUpRight size={19} /> {siteText("footer_social_label")}
             </a>
           </div>
           <div className="footer-column">
-            <h4>EXPLORE</h4>
+            <h4>{siteText("footer_explore_title")}</h4>
             <a href="#shop">Shop all</a>
             <a href="#new-arrivals">New arrivals</a>
             <a href="#about">Our story</a>
             <a href="#/collections" onClick={() => navigate("/collections")}>Collections</a>
           </div>
           <div className="footer-column">
-            <h4>INFORMATION</h4>
+            <h4>{siteText("footer_information_title")}</h4>
             <a href="#contact">Contact</a>
             <a href="#contact">Shipping information</a>
             <a href="#contact">Privacy policy</a>
           </div>
           <div className="footer-column">
-            <h4>GET IN TOUCH</h4>
-            <a href="mailto:teambnbworks@gmail.com">Email us</a>
-            <span>Pakistan · Countrywide Delivery</span>
+            <h4>{siteText("footer_contact_title")}</h4>
+            <a href="mailto:teambnbworks@gmail.com">{siteText("footer_email_label")}</a>
+            <span>{siteText("footer_country_line")}</span>
             <a href="tel:03431285556">03431285556</a>
             <a href="tel:03452758681">03452758681</a>
-            <span>Cash on Delivery · Rs.200 Delivery</span>
+            <span>{siteText("footer_delivery_line")}</span>
           </div>
         </div>
         <div className="footer-bottom">
-          <span>© 2026 BELLnBUY. ALL RIGHTS RESERVED.</span>
+          <span>{siteText("footer_copyright")}</span>
           <span>{siteText("footer_bottom")}</span>
           <a href="#home">BACK TO TOP ↑</a>
         </div>
@@ -618,7 +618,7 @@ export default function App() {
                 {siteText("hero_eyebrow")}
               </motion.div>
               <motion.h1 variants={reveal}>
-                <span className="hero-editable-title" style={{ whiteSpace: "pre-line" }}>{siteText("hero_title")}</span>
+                <span className="hero-editable-title" style={{ whiteSpace: "pre-line", color: "inherit" }}>{siteText("hero_title")}</span>
               </motion.h1>
               <motion.p variants={reveal}>
                 {siteText("hero_description")}
@@ -801,9 +801,9 @@ export default function App() {
     return (
       <main className="collections-page">
         <div className="collections-header">
-          <span className="eyebrow">BELLnBUY / THE COMPLETE EDIT</span>
-          <h1>ALL <span>COLLECTIONS.</span></h1>
-          <p>Explore every BELLnBUY essential in one place.</p>
+          <span className="eyebrow">{siteText("collections_eyebrow")}</span>
+          <h1>{siteText("collections_title")}</h1>
+          <p>{siteText("collections_description")}</p>
           <div className="collections-meta">
             <span>{filteredProducts.length.toString().padStart(2, "0")} PRODUCTS</span>
             <span>PREMIUM STREETWEAR · PAKISTAN</span>
@@ -835,8 +835,8 @@ export default function App() {
           <div className="empty-search">No products found. Try another search.</div>
         )}
         <div className="collections-bottom-note">
-          <span>MADE FOR EVERYDAY LUXURY.</span>
-          <span>MORE DROPS COMING SOON.</span>
+          <span>{siteText("collections_bottom_left")}</span>
+          <span>{siteText("collections_bottom_right")}</span>
         </div>
       </main>
     );
