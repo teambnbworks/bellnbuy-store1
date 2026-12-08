@@ -5,13 +5,13 @@ import "./AdminDashboard.css";
 
 type AdminProduct = {
   id: string; name: string; slug: string; description: string; category: string;
-  price_pkr: number; compare_at_price_pkr: number | null; material: string;
+  price: number; compare_at_price: number | null; material: string;
   sizes: string[]; colors: string[]; images: string[]; stock: number;
   is_active: boolean; is_new_arrival: boolean;
 };
 type AdminOrder = {
-  id: string; order_number: string; customer_name: string; phone: string;
-  shipping_address: string; city: string; province: string; total_pkr: number;
+  id: string; order_number: string; customer_name: string; customer_phone: string;
+  delivery_address: string; delivery_city: string; delivery_province: string; total_amount: number;
   status: string; created_at: string;
 };
 type AdminReview = {
@@ -121,7 +121,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
     setForm({
       name: product.name, slug: product.slug, description: product.description,
       category: product.category, price_pkr: String(product.price_pkr),
-      compare_at_price_pkr: product.compare_at_price_pkr ? String(product.compare_at_price_pkr) : "",
+      compare_at_price_pkr: product.compare_at_price ? String(product.compare_at_price) : "",
       material: product.material, sizes: product.sizes.join(", "), colors: product.colors.join(", "),
       stock: String(product.stock), is_active: product.is_active, is_new_arrival: product.is_new_arrival,
     });
@@ -146,7 +146,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
       const payload = {
         name: form.name.trim(), slug: (form.slug || form.name).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
         description: form.description.trim(), category: form.category,
-        price_pkr: Number(form.price_pkr), compare_at_price_pkr: form.compare_at_price_pkr ? Number(form.compare_at_price_pkr) : null,
+        price: Number(form.price_pkr), compare_at_price: form.compare_at_price_pkr ? Number(form.compare_at_price_pkr) : null, product_type: "T-Shirt",
         material: form.material.trim(), sizes: form.sizes.split(",").map(x => x.trim()).filter(Boolean),
         colors: form.colors.split(",").map(x => x.trim()).filter(Boolean),
         stock: Number(form.stock), images, is_active: form.is_active, is_new_arrival: form.is_new_arrival,
@@ -232,9 +232,9 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
             <button className="admin-primary" disabled={busy}>{busy ? "SAVING…" : editingId ? "UPDATE PRODUCT" : "ADD PRODUCT"}</button>
             {editingId && <button type="button" className="admin-secondary" onClick={() => {setEditingId(null);setForm(emptyProduct);}}>Cancel editing</button>}
           </form>
-          <div className="admin-product-list"><h2>Catalogue</h2>{products.map(product => <article key={product.id} className="admin-product-row">{product.images[0] && <img src={product.images[0]} alt="" />}<div><strong>{product.name}</strong><span>Rs. {product.price_pkr.toLocaleString("en-PK")} · Stock {product.stock} · {product.is_active ? "Live" : "Hidden"}</span></div><button onClick={() => editProduct(product)}>Edit</button><button className="danger" onClick={() => void deleteProduct(product.id)}><Trash2 size={15} /></button></article>)}</div>
+          <div className="admin-product-list"><h2>Catalogue</h2>{products.map(product => <article key={product.id} className="admin-product-row">{product.images[0] && <img src={product.images[0]} alt="" />}<div><strong>{product.name}</strong><span>Rs. {product.price.toLocaleString("en-PK")} · Stock {product.stock} · {product.is_active ? "Live" : "Hidden"}</span></div><button onClick={() => editProduct(product)}>Edit</button><button className="danger" onClick={() => void deleteProduct(product.id)}><Trash2 size={15} /></button></article>)}</div>
         </div>}
-        {tab === "orders" && <div className="admin-order-list"><h2>Customer orders</h2>{orders.length === 0 && <p>No orders yet.</p>}{orders.map(order => <article className="admin-order-card" key={order.id}><div><strong>{order.order_number}</strong><span>{order.customer_name} · {order.phone}</span><span>{order.shipping_address}, {order.city}, {order.province}</span><small>{new Date(order.created_at).toLocaleString()}</small></div><strong>Rs. {order.total_pkr.toLocaleString("en-PK")}</strong><select value={order.status} onChange={e => void changeOrderStatus(order.id,e.target.value)}>{["pending","confirmed","processing","shipped","delivered","cancelled"].map(s => <option key={s} value={s}>{s.toUpperCase()}</option>)}</select></article>)}</div>}
+        {tab === "orders" && <div className="admin-order-list"><h2>Customer orders</h2>{orders.length === 0 && <p>No orders yet.</p>}{orders.map(order => <article className="admin-order-card" key={order.id}><div><strong>{order.order_number}</strong><span>{order.customer_name} · {order.customer_phone}</span><span>{order.delivery_address}, {order.delivery_city}, {order.delivery_province}</span><small>{new Date(order.created_at).toLocaleString()}</small></div><strong>Rs. {order.total_amount.toLocaleString("en-PK")}</strong><select value={order.status} onChange={e => void changeOrderStatus(order.id,e.target.value)}>{["new","confirmed","processing","shipped","delivered","cancelled"].map(s => <option key={s} value={s}>{s.toUpperCase()}</option>)}</select></article>)}</div>}
         {tab === "reviews" && <div className="admin-review-list"><h2>Customer reviews</h2>{reviews.length === 0 && <p>No reviews submitted yet.</p>}{reviews.map(review => <article className="admin-review-card" key={review.id}><div><strong>{review.customer_name} · {"★".repeat(review.rating)}</strong><span>{review.products?.name ?? "Product"}</span><p>{review.review_text}</p></div><span className={review.is_approved ? "review-approved" : "review-pending"}>{review.is_approved ? "Published" : "Pending"}</span><button onClick={() => void moderateReview(review.id,!review.is_approved)}>{review.is_approved ? "Hide" : "Approve"}</button></article>)}</div>}
       </section>
     </div>
