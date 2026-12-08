@@ -20,6 +20,9 @@ type AdminReview = {
   products?: { name: string } | null;
 };
 
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"]);
+const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
+
 const emptyProduct = {
   name: "", slug: "", description: "", category: "Oversized Tees",
   price_pkr: "1349", compare_at_price_pkr: "", material: "Premium Cotton · 240 GSM",
@@ -135,6 +138,8 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
     if (!supabase) return;
     setBusy(true); setMessage("");
     try {
+      const invalidImage = imageFiles.find(file => !ALLOWED_IMAGE_TYPES.has(file.type) || file.size > MAX_IMAGE_SIZE);
+      if (invalidImage) throw new Error("Use JPG, PNG, WebP, AVIF or GIF images up to 10 MB each.");
       const images = [...keptImages];
       for (const imageFile of imageFiles) {
         const safeName = imageFile.name.replace(/[^a-zA-Z0-9._-]/g, "-");
@@ -231,11 +236,13 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
             <label>Sizes (comma separated)<input value={form.sizes} onChange={e => setForm({...form,sizes:e.target.value})} /></label>
             <label>Colours (comma separated)<input value={form.colors} onChange={e => setForm({...form,colors:e.target.value})} /></label>
             <div className="admin-image-manager">
-              <label className="admin-file-label"><ImagePlus size={17} /> Product images (up to 10)<input type="file" accept="image/*" multiple onChange={e => {
+              <label className="admin-file-label"><ImagePlus size={17} /> Product images (up to 10)<input type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" multiple onChange={e => {
                 const selected = Array.from(e.target.files ?? []);
+                const valid = selected.filter(file => ALLOWED_IMAGE_TYPES.has(file.type) && file.size <= MAX_IMAGE_SIZE);
                 const available = Math.max(0, 10 - keptImages.length - imageFiles.length);
-                setImageFiles(current => [...current, ...selected].slice(0, 10 - keptImages.length));
-                if (selected.length > available) setMessage(`Only ${available} more image(s) can be added. Maximum is 10.`);
+                setImageFiles(current => [...current, ...valid].slice(0, available));
+                if (valid.length !== selected.length) setMessage("Only JPG, PNG, WebP, AVIF or GIF images up to 10 MB each are accepted.");
+                else if (valid.length > available) setMessage(`Only ${available} more image(s) can be added. Maximum is 10.`);
                 else setMessage("");
                 e.currentTarget.value = "";
               }} /></label>
