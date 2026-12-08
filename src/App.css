@@ -2294,3 +2294,27 @@ body.has-cursor-glow .cursor-glow.is-hovering {
 .product-carousel-thumbnails button { flex: 0 0 68px; height: 78px; padding: 2px; border: 1px solid #dfe4dc; border-radius: 8px; overflow: hidden; background: #fff; cursor: pointer; opacity: .72; }
 .product-carousel-thumbnails button.active { border: 2px solid #183c2b; opacity: 1; }
 .product-carousel-thumbnails img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Smooth section and route navigation */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 104px;
+  -webkit-overflow-scrolling: touch;
+}
+html, body, #root {
+  min-height: 100%;
+}
+section[id], main[id], footer[id] {
+  scroll-margin-top: 104px;
+}
+.hero-editable-title {
+  display: inline-block;
+  white-space: pre-line;
+  color: inherit;
+}
+.editable-multiline-heading {
+  white-space: pre-line;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
