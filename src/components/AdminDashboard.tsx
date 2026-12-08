@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
-import { ArrowLeft, ImagePlus, LogOut, Package, RefreshCw, ShieldCheck, Star, Trash2 } from "lucide-react";
+import { ArrowLeft, ImagePlus, LogOut, Package, RefreshCw, ShieldCheck, Star, Trash2, Globe } from "lucide-react";
 import "./AdminDashboard.css";
+import SiteContentEditor from "./SiteContentEditor";
 
 type AdminProduct = {
   id: string; name: string; slug: string; description: string; category: string;
@@ -42,7 +43,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<"products" | "upload" | "orders" | "reviews">("products");
+  const [tab, setTab] = useState<"products" | "upload" | "orders" | "reviews" | "website">("products");
   const [productSearch, setProductSearch] = useState("");
   const [orderFilter, setOrderFilter] = useState<"all" | "new" | "confirmed" | "processing" | "shipped" | "delivered" | "cancelled">("all");
   const [products, setProducts] = useState<AdminProduct[]>([]);
@@ -236,6 +237,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
           <button className={tab === "upload" ? "active" : ""} onClick={() => { setTab("upload"); setEditingId(null); setForm(emptyProduct); setKeptImages([]); setImageFiles([]); }}><ImagePlus size={16} /> New Upload</button>
           <button className={tab === "orders" ? "active" : ""} onClick={() => setTab("orders")}>Orders ({orders.length})</button>
           <button className={tab === "reviews" ? "active" : ""} onClick={() => setTab("reviews")}><Star size={16} /> Reviews ({reviews.filter(r => !r.is_approved).length} pending)</button>
+          <button className={tab === "website" ? "active" : ""} onClick={() => setTab("website")}><Globe size={16} /> Website Editor</button>
         </nav>
         {tab === "products" && <section className="admin-product-list admin-product-list-full">
           <div className="admin-section-heading"><div><span className="admin-section-eyebrow">STORE CATALOGUE</span><h2>All products</h2><p>{products.length} products in your store</p></div><button className="admin-new-upload" onClick={() => { setTab("upload"); setEditingId(null); setForm(emptyProduct); setKeptImages([]); setImageFiles([]); }}><ImagePlus size={17} /> NEW UPLOAD</button></div>
@@ -339,6 +341,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
             })}
           </div>
         </div>}
+        {tab === "website" && <SiteContentEditor />}
         {tab === "reviews" && <div className="admin-review-list"><h2>Customer reviews</h2>{reviews.length === 0 && <p>No reviews submitted yet.</p>}{reviews.map(review => <article className="admin-review-card" key={review.id}><div><strong>{review.customer_name} · {"★".repeat(review.rating)}</strong><span>{review.products?.name ?? "Product"}</span><p>{review.review_text}</p></div><span className={review.is_approved ? "review-approved" : "review-pending"}>{review.is_approved ? "Published" : "Pending"}</span><button onClick={() => void moderateReview(review.id,!review.is_approved)}>{review.is_approved ? "Hide" : "Approve"}</button></article>)}</div>}
       </section>
     </div>
