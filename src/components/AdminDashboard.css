@@ -65,3 +65,16 @@
   .admin-product-row { flex-wrap: wrap; }
   .admin-panel, .admin-auth-card { padding: 18px; border-radius: 16px; }
 }
+
+
+.admin-image-manager { display: grid; gap: 8px; }
+.admin-image-help { margin: 0; color: #788375; font-size: 10px; }
+.admin-image-preview-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.admin-image-preview { min-width: 0; border: 1px solid #e0e5dc; border-radius: 10px; padding: 6px; background: #fff; }
+.admin-image-preview img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; border-radius: 6px; background: #f0f1eb; }
+.admin-image-preview > span { display: block; margin: 6px 0; color: #687665; font-size: 8px; font-weight: 800; letter-spacing: .1em; }
+.admin-image-preview > div { display: flex; gap: 4px; }
+.admin-image-preview button { flex: 1; min-width: 0; border: 1px solid #dce2d8; border-radius: 6px; padding: 5px 2px; background: #f8f8f3; color: #183c2b; cursor: pointer; }
+.admin-image-preview button:disabled { opacity: .3; cursor: not-allowed; }
+.admin-image-preview button.remove { color: #a34436; }
+@media (max-width: 480px) { .admin-image-preview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
