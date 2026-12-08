@@ -233,8 +233,8 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
             <div className="admin-image-manager">
               <label className="admin-file-label"><ImagePlus size={17} /> Product images (up to 10)<input type="file" accept="image/*" multiple onChange={e => {
                 const selected = Array.from(e.target.files ?? []);
-                const available = Math.max(0, 10 - keptImages.length);
-                setImageFiles(selected.slice(0, available));
+                const available = Math.max(0, 10 - keptImages.length - imageFiles.length);
+                setImageFiles(current => [...current, ...selected].slice(0, 10 - keptImages.length));
                 if (selected.length > available) setMessage(`Only ${available} more image(s) can be added. Maximum is 10.`);
                 else setMessage("");
                 e.currentTarget.value = "";
