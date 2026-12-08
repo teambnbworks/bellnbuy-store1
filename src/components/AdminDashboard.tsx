@@ -243,8 +243,9 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
           <div className="admin-product-table">
             <div className="admin-product-table-head"><span>PRODUCT</span><span>PRICE</span><span>STOCK</span><span>VISIBILITY</span><span>ACTIONS</span></div>
             {products.filter(product => [product.name, product.category, product.slug].join(" ").toLowerCase().includes(productSearch.trim().toLowerCase())).map(product => <article key={product.id} className="admin-product-row admin-product-row-full">
-              {product.images?.[0] ? <img src={product.images[0]} alt={product.name} /> : <div className="admin-product-placeholder"><Package size={20} /></div>}
-              <div className="admin-product-name"><strong>{product.name}</strong><span>{product.category} · {product.sizes?.join(" / ") || "Sizes not set"}</span></div>
+              <div className="admin-product-info">{product.images?.[0] ? <img src={product.images[0]} alt={product.name} /> : <div className="admin-product-placeholder"><Package size={20} /></div>}
+                <div className="admin-product-name"><strong>{product.name}</strong><span>{product.category} · {product.sizes?.join(" / ") || "Sizes not set"}</span></div>
+              </div>
               <strong className="admin-product-price">Rs. {Number(product.price).toLocaleString("en-PK")}</strong>
               <span className={product.stock <= 3 ? "admin-stock-low" : "admin-stock"}>{product.stock} units</span>
               <span className={product.is_active ? "admin-visibility-live" : "admin-visibility-hidden"}>{product.is_active ? "LIVE" : "HIDDEN"}{product.is_new_arrival ? " · NEW" : ""}</span>
