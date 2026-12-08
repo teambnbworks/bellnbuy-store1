@@ -120,7 +120,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
     setEditingId(product.id);
     setForm({
       name: product.name, slug: product.slug, description: product.description,
-      category: product.category, price_pkr: String(product.price_pkr),
+      category: product.category, price_pkr: String(product.price),
       compare_at_price_pkr: product.compare_at_price ? String(product.compare_at_price) : "",
       material: product.material, sizes: product.sizes.join(", "), colors: product.colors.join(", "),
       stock: String(product.stock), is_active: product.is_active, is_new_arrival: product.is_new_arrival,
