@@ -45,9 +45,4 @@ alter table public.orders
   drop constraint if exists orders_payment_method_check;
 alter table public.orders
   add constraint orders_payment_method_check check (payment_method = 'COD');
-alter table public.orders
-  drop constraint if exists orders_delivery_fee_check;
-alter table public.orders
-  add constraint orders_delivery_fee_check check (delivery_fee = 200);
-
 revoke all on function public.rls_auto_enable() from public, anon, authenticated;
