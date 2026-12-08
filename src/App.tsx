@@ -1096,6 +1096,39 @@ export default function App() {
           </>
         )}
       </AnimatePresence>
+
+      <AnimatePresence>
+        {checkoutOpen && (
+          <motion.div className="checkout-overlay" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}>
+            <motion.section className="checkout-panel" initial={{y:24,opacity:0}} animate={{y:0,opacity:1}} exit={{y:20,opacity:0}}>
+              <div className="checkout-heading"><div><span className="eyebrow">BELLnBUY / SECURE COD CHECKOUT</span><h2>Complete your <span>order.</span></h2></div><button type="button" onClick={()=>setCheckoutOpen(false)} aria-label="Close checkout"><X /></button></div>
+              <form onSubmit={placeOrder} className="checkout-form">
+                <div className="checkout-fields">
+                  <label>Full name<input required minLength={2} maxLength={100} value={checkoutForm.name} onChange={e=>setCheckoutForm({...checkoutForm,name:e.target.value})} /></label>
+                  <label>Phone number<input required type="tel" minLength={10} maxLength={18} placeholder="03XXXXXXXXX" value={checkoutForm.phone} onChange={e=>setCheckoutForm({...checkoutForm,phone:e.target.value})} /></label>
+                  <label>Email (optional)<input type="email" value={checkoutForm.email} onChange={e=>setCheckoutForm({...checkoutForm,email:e.target.value})} /></label>
+                  <label>City<input required value={checkoutForm.city} onChange={e=>setCheckoutForm({...checkoutForm,city:e.target.value})} /></label>
+                  <label>Province<input required value={checkoutForm.province} onChange={e=>setCheckoutForm({...checkoutForm,province:e.target.value})} /></label>
+                  <label>Postal code (optional)<input value={checkoutForm.postalCode} onChange={e=>setCheckoutForm({...checkoutForm,postalCode:e.target.value})} /></label>
+                  <label className="checkout-address">Complete shipping address<textarea required minLength={8} maxLength={500} value={checkoutForm.address} onChange={e=>setCheckoutForm({...checkoutForm,address:e.target.value})} /></label>
+                  <label className="checkout-address">Order note (optional)<textarea value={checkoutForm.note} onChange={e=>setCheckoutForm({...checkoutForm,note:e.target.value})} /></label>
+                </div>
+                <div className="checkout-total"><div><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></div><div><span>Delivery (countrywide)</span><strong>Rs. 200</strong></div><div className="checkout-grand-total"><span>Total COD</span><strong>{formatPrice(subtotal+200)}</strong></div></div>
+                <label className="delivery-confirm"><input type="checkbox" checked={deliveryConfirmed} onChange={e=>setDeliveryConfirmed(e.target.checked)} required /> I understand that Rs.200 delivery charges will be added. Estimated delivery is 3–4 days after order confirmation.</label>
+                {checkoutError && <p className="checkout-error">{checkoutError}</p>}
+                {!isSupabaseConfigured && <p className="checkout-error">Database key is not configured in the project environment yet.</p>}
+                <button type="submit" className="primary-button checkout-submit" disabled={checkoutBusy || !isSupabaseConfigured}>{checkoutBusy ? "PLACING ORDER…" : "PLACE COD ORDER"} <ArrowRight size={17}/></button>
+              </form>
+            </motion.section>
+          </motion.div>
+        )}
+        {orderConfirmation && (
+          <motion.div className="checkout-overlay" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}>
+            <section className="order-success-panel"><div className="order-success-icon"><Check size={30}/></div><span className="eyebrow">BELLnBUY / ORDER CONFIRMED</span><h2>Thank you for <span>your order.</span></h2><p>Your Cash on Delivery order has been saved successfully.</p><div className="order-number-box"><small>YOUR ORDER NUMBER</small><strong>{orderConfirmation.orderNumber}</strong></div><div className="order-success-total"><span>Total payable on delivery</span><strong>{formatPrice(orderConfirmation.total)}</strong></div><p className="order-delivery-copy">Our team will contact you for confirmation. Estimated delivery: 3–4 days.</p><p className="notification-status">{notificationMessage}</p><button className="primary-button" onClick={()=>{setOrderConfirmation(null);setNotificationMessage("");navigate("/home");}}>CONTINUE SHOPPING <ArrowRight size={16}/></button></section>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {adminOpen && <AdminDashboard onClose={()=>setAdminOpen(false)} />}
     </div>
   );
 }
