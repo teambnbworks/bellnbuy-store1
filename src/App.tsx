@@ -617,8 +617,8 @@ export default function App() {
                 <span className="eyebrow-line" />
                 {siteText("hero_eyebrow")}
               </motion.div>
-              <motion.h1 variants={reveal}>
-                <span className="hero-editable-title" style={{ whiteSpace: "pre-line", color: "inherit" }}>{siteText("hero_title")}</span>
+              <motion.h1 variants={reveal} style={{ whiteSpace: "pre-line" }}>
+                {siteText("hero_title")}
               </motion.h1>
               <motion.p variants={reveal}>
                 {siteText("hero_description")}
