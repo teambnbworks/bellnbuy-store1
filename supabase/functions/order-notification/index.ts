@@ -14,8 +14,8 @@ Deno.serve(async (req: Request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const resendKey = Deno.env.get("RESEND_API_KEY");
-  const fromEmail = Deno.env.get("RESEND_FROM_EMAIL");
-  if (!supabaseUrl || !serviceKey || !resendKey || !fromEmail) {
+  const fromEmail = Deno.env.get("RESEND_FROM_EMAIL") ?? "onboarding@resend.dev";
+  if (!supabaseUrl || !serviceKey || !resendKey) {
     return Response.json({ error: "Order email is not configured yet. Add RESEND_API_KEY and RESEND_FROM_EMAIL in Supabase Edge Function secrets." }, { status: 503, headers: cors });
   }
 
