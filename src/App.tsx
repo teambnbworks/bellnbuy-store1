@@ -563,13 +563,17 @@ export default function App() {
           <div className="footer-column">
             <h4>GET IN TOUCH</h4>
             <a href="mailto:teambnbworks@gmail.com">Email us</a>
-            <span>Pakistan</span>
-            <span>Cash on Delivery</span>
+            <span>Pakistan · Countrywide Delivery</span>
+            <a href="tel:03431285556">03431285556</a>
+            <a href="tel:03452758681">03452758681</a>
+            <span>Cash on Delivery · Rs.200 Delivery</span>
+            <button type="button" className="admin-footer-link" onClick={() => setAdminOpen(true)}>ADMIN LOGIN</button>
           </div>
         </div>
         <div className="footer-bottom">
           <span>© 2026 BELLnBUY. ALL RIGHTS RESERVED.</span>
           <span>MADE FOR EVERYDAY LUXURY.</span>
+          <button type="button" className="admin-footer-link" onClick={() => setAdminOpen(true)}>ADMIN</button>
           <a href="#home">BACK TO TOP ↑</a>
         </div>
       </footer>
