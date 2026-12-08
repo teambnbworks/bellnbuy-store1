@@ -207,3 +207,14 @@
   .admin-order-actions label, .admin-order-actions select { width: 100%; }
   .admin-product-row-full { padding: 12px 3px; }
 }
+
+.admin-product-info { min-width: 0; display: flex; align-items: center; gap: 13px; }
+.admin-product-info .admin-product-name { min-width: 0; }
+@media (max-width: 900px) {
+  .admin-product-row-full { grid-template-columns: minmax(0,1fr) auto; }
+  .admin-product-info { grid-column: 1 / -1; }
+  .admin-product-price { grid-column: 1; }
+  .admin-stock, .admin-stock-low { grid-column: 2; justify-self: end; }
+  .admin-visibility-live, .admin-visibility-hidden { grid-column: 1; }
+  .admin-product-actions { grid-column: 2; grid-row: auto; }
+}
