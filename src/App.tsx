@@ -863,7 +863,7 @@ export default function App() {
               <div className="option-group">
                 <div className="option-heading"><span>SELECT SIZE</span><span>SIZE GUIDE</span></div>
                 <div className="option-values">
-                  {["S", "M", "L", "XL"].map((size) => (
+                  {(product.sizes ?? ["S", "M", "L", "XL"]).map((size) => (
                     <button
                       type="button"
                       key={size}
@@ -880,7 +880,7 @@ export default function App() {
                   <span>SELECT COLOUR</span><span>{selectedColor.toUpperCase()}</span>
                 </div>
                 <div className="option-values">
-                  {["Black", "White", "Cream"].map((color) => (
+                  {(product.colors ?? ["Black", "White"]).map((color) => (
                     <button
                       type="button"
                       key={color}
@@ -897,13 +897,14 @@ export default function App() {
             <button
               type="button"
               className="primary-button product-add-button"
+              disabled={(product.stock ?? 1) < 1}
               onClick={() => addToCart(product, selectedSize, selectedColor)}
             >
-              ADD TO BAG <ShoppingBag size={17} />
+              {(product.stock ?? 1) < 1 ? "OUT OF STOCK" : "ADD TO BAG"} <ShoppingBag size={17} />
             </button>
             <div className="product-delivery-note">
               <span><Check size={16} /> CASH ON DELIVERY AVAILABLE</span>
-              <span>Delivery details confirmed at checkout.</span>
+              <span>Countrywide delivery · Rs.200 · Estimated 3–4 days.</span>
             </div>
           </div>
         </section>
@@ -1080,9 +1081,7 @@ export default function App() {
                     <button
                       type="button"
                       className="primary-button checkout-button"
-                      onClick={() =>
-                        alert("Checkout will be connected to the secure COD order system in the next development stage.")
-                      }
+                      onClick={() => { setCheckoutError(""); setDeliveryConfirmed(false); setCartOpen(false); setCheckoutOpen(true); }}
                     >
                       CONTINUE TO CHECKOUT <ArrowRight size={17} />
                     </button>
