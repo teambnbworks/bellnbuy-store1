@@ -215,7 +215,7 @@ export default function App() {
 
   const sortedProducts = useMemo(
     () => [...storeProducts].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
-    []
+    [storeProducts]
   );
   const newArrivals = sortedProducts.filter((product) => product.isNewArrival ?? Boolean(product.badge)).slice(0, 4);
 
