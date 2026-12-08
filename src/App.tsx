@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowDown,
@@ -16,9 +16,11 @@ import {
   X,
 } from "lucide-react";
 import "./App.css";
+import AdminDashboard from "./components/AdminDashboard";
+import { isSupabaseConfigured, supabase } from "./lib/supabase";
 
 type Product = {
-  id: number;
+  id: string;
   name: string;
   category: string;
   price: number;
@@ -27,17 +29,22 @@ type Product = {
   color: string;
   description: string;
   createdAt: string;
+  sizes?: string[];
+  colors?: string[];
+  material?: string;
+  stock?: number;
+  isNewArrival?: boolean;
 };
 
 type CartItem = { product: Product; quantity: number; size: string; color: string };
 type Route =
   | { page: "home" }
   | { page: "collections" }
-  | { page: "product"; productId: number };
+  | { page: "product"; productId: string };
 
 const products: Product[] = [
   {
-    id: 1,
+    id: "demo-1",
     name: "Essential Oversized Tee",
     category: "Oversized Tees",
     price: 1349,
@@ -48,7 +55,7 @@ const products: Product[] = [
     createdAt: "2026-12-04T10:00:00.000Z",
   },
   {
-    id: 2,
+    id: "demo-2",
     name: "Signature Drop Shoulder",
     category: "Oversized Tees",
     price: 1499,
@@ -59,7 +66,7 @@ const products: Product[] = [
     createdAt: "2026-12-06T10:00:00.000Z",
   },
   {
-    id: 3,
+    id: "demo-3",
     name: "Minimal Everyday Tee",
     category: "Essentials",
     price: 1349,
@@ -69,7 +76,7 @@ const products: Product[] = [
     createdAt: "2026-12-05T10:00:00.000Z",
   },
   {
-    id: 4,
+    id: "demo-4",
     name: "Urban Classic Tee",
     category: "Essentials",
     price: 1499,
@@ -94,8 +101,8 @@ function formatPrice(price: number) {
 function getRouteFromHash(): Route {
   const hash = window.location.hash;
   if (hash === "#/collections") return { page: "collections" };
-  const match = hash.match(/^#\/product\/(\d+)$/);
-  if (match) return { page: "product", productId: Number(match[1]) };
+  const match = hash.match(/^#\/product\/([a-zA-Z0-9-]+)$/);
+  if (match) return { page: "product", productId: match[1] };
   return { page: "home" };
 }
 
@@ -107,7 +114,20 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [favorites, setFavorites] = useState<number[]>([]);
+  const [storeProducts, setStoreProducts] = useState<Product[]>(products);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const [checkoutError, setCheckoutError] = useState("");
+  const [deliveryConfirmed, setDeliveryConfirmed] = useState(false);
+  const [orderConfirmation, setOrderConfirmation] = useState<{ orderNumber: string; total: number } | null>(null);
+  const [notificationMessage, setNotificationMessage] = useState("");
+  const [checkoutForm, setCheckoutForm] = useState({ name: "", phone: "", email: "", address: "", city: "", province: "", postalCode: "", note: "" });
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [reviews, setReviews] = useState<Array<{ id: string; customer_name: string; rating: number; review_text: string; created_at: string }>>([]);
+  const [reviewForm, setReviewForm] = useState({ orderNumber: "", phone: "", name: "", rating: 5, text: "" });
+  const [reviewMessage, setReviewMessage] = useState("");
+
   const [introVisible, setIntroVisible] = useState(false);
   const [selectedSize, setSelectedSize] = useState("L");
   const [selectedColor, setSelectedColor] = useState("Black");
@@ -121,6 +141,31 @@ export default function App() {
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    const loadProducts = async () => {
+      const { data, error } = await supabase.from("products").select("*").eq("is_active", true).order("created_at", { ascending: false });
+      if (!active || error || !data?.length) return;
+      const mapped: Product[] = data.map((row: any) => ({
+        id: String(row.id), name: row.name, category: row.category || "Oversized Tees",
+        price: Number(row.price), image: Array.isArray(row.images) && row.images[0] ? row.images[0] : "",
+        badge: row.is_new_arrival ? "NEW ARRIVAL" : undefined,
+        color: Array.isArray(row.colors) && row.colors[0] ? row.colors[0] : "Black",
+        description: row.description || "", createdAt: row.created_at,
+        sizes: Array.isArray(row.sizes) ? row.sizes : ["S","M","L","XL"],
+        colors: Array.isArray(row.colors) ? row.colors : ["Black","White"],
+        material: row.material || "Premium Cotton · 240 GSM", stock: Number(row.stock ?? 0),
+        isNewArrival: Boolean(row.is_new_arrival),
+      }));
+      setStoreProducts(mapped);
+    };
+    void loadProducts();
+    const onFocus = () => void loadProducts();
+    window.addEventListener("focus", onFocus);
+    return () => { active = false; window.removeEventListener("focus", onFocus); };
   }, []);
 
   useEffect(() => {
@@ -169,10 +214,10 @@ export default function App() {
   }, []);
 
   const sortedProducts = useMemo(
-    () => [...products].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
+    () => [...storeProducts].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
     []
   );
-  const newArrivals = sortedProducts.slice(0, 4);
+  const newArrivals = sortedProducts.filter((product) => product.isNewArrival ?? Boolean(product.badge)).slice(0, 4);
 
   const filteredProducts = useMemo(
     () =>
@@ -192,7 +237,7 @@ export default function App() {
   );
   const selectedProduct =
     route.page === "product"
-      ? products.find((product) => product.id === route.productId)
+      ? storeProducts.find((product) => product.id === route.productId)
       : undefined;
   const relatedProducts = selectedProduct
     ? sortedProducts.filter((product) => product.id !== selectedProduct.id)
@@ -209,7 +254,7 @@ export default function App() {
 
   function openProduct(product: Product) {
     setSelectedSize("L");
-    setSelectedColor(product.color);
+    setSelectedColor(product.colors?.[0] ?? product.color);
     navigate(`/product/${product.id}`);
   }
 
@@ -240,7 +285,7 @@ export default function App() {
   }
 
   function updateQuantity(
-    id: number,
+    id: string,
     size: string,
     color: string,
     change: number
@@ -258,7 +303,7 @@ export default function App() {
     );
   }
 
-  function toggleFavorite(id: number) {
+  function toggleFavorite(id: string) {
     setFavorites((current) =>
       current.includes(id)
         ? current.filter((item) => item !== id)
