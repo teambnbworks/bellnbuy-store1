@@ -25,12 +25,13 @@ Do not set `role=admin` in user-editable user metadata. The database checks the 
 
 ## Order email notifications
 
-Order creation works independently of email delivery. To send an email to `teambnbworks@gmail.com`, add these secrets in Supabase **Project Settings → Edge Functions → Secrets**:
+Order creation works independently of email delivery. To send an email to `teambnbworks@gmail.com`, add this secret in Supabase **Project Settings → Edge Functions → Secrets**:
 
 - `RESEND_API_KEY`: an API key from Resend.
-- `RESEND_FROM_EMAIL`: a sender address/domain verified in Resend.
 
-The `order-notification` Edge Function is already deployed. It verifies the order number and customer phone, and only sends one notification for a recent order. Without these two secrets, orders are still saved, but the admin email notification will report that email setup is pending.
+The function uses Resend’s `onboarding@resend.dev` sender by default. If you have a verified BELLnBUY sending domain, optionally set `RESEND_FROM_EMAIL` to that verified sender address.
+
+The `order-notification` Edge Function is already deployed. It verifies the order number and customer phone, and only sends one notification for a recent order. Without `RESEND_API_KEY`, orders are still saved, but the admin email notification will report that email setup is pending.
 
 ## Product photography and brand assets
 
