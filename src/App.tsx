@@ -1,8 +1,8 @@
-
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowDown,
+  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Check,
@@ -25,7 +25,15 @@ type Product = {
   image: string;
   badge?: string;
   color: string;
+  description: string;
+  createdAt: string;
 };
+
+type CartItem = { product: Product; quantity: number; size: string; color: string };
+type Route =
+  | { page: "home" }
+  | { page: "collections" }
+  | { page: "product"; productId: number };
 
 const products: Product[] = [
   {
@@ -33,40 +41,47 @@ const products: Product[] = [
     name: "Essential Oversized Tee",
     category: "Oversized Tees",
     price: 1349,
-    image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900",
+    image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=1200",
     badge: "BESTSELLER",
     color: "Black",
+    description: "A clean everyday essential with a relaxed oversized silhouette. Designed for effortless styling and everyday comfort.",
+    createdAt: "2026-12-04T10:00:00.000Z",
   },
   {
     id: 2,
     name: "Signature Drop Shoulder",
     category: "Oversized Tees",
     price: 1499,
-    image: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=900",
+    image: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=1200",
     badge: "NEW ARRIVAL",
     color: "White",
+    description: "A relaxed drop-shoulder fit with a minimal look. An easy-to-wear piece made to become part of your daily rotation.",
+    createdAt: "2026-12-06T10:00:00.000Z",
   },
   {
     id: 3,
     name: "Minimal Everyday Tee",
     category: "Essentials",
     price: 1349,
-    image: "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=900",
+    image: "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=1200",
     color: "Cream",
+    description: "Minimal by design and versatile by nature. Pair it with your everyday favourites for a simple, considered look.",
+    createdAt: "2026-12-05T10:00:00.000Z",
   },
   {
     id: 4,
     name: "Urban Classic Tee",
     category: "Essentials",
     price: 1499,
-    image: "https://images.unsplash.com/photo-1503341455253-b2e723bb3dbb?w=900",
+    image: "https://images.unsplash.com/photo-1503341455253-b2e723bb3dbb?w=1200",
     badge: "POPULAR",
     color: "Black",
+    description: "A timeless streetwear staple with a comfortable relaxed fit. Made for simple outfits and everyday movement.",
+    createdAt: "2026-12-03T10:00:00.000Z",
   },
 ];
 
 const categories = ["All", "Oversized Tees", "Essentials"];
-
 const reveal = {
   hidden: { opacity: 0, y: 35 },
   visible: { opacity: 1, y: 0 },
@@ -76,64 +91,166 @@ function formatPrice(price: number) {
   return `Rs. ${price.toLocaleString("en-PK")}`;
 }
 
+function getRouteFromHash(): Route {
+  const hash = window.location.hash;
+  if (hash === "#/collections") return { page: "collections" };
+  const match = hash.match(/^#\/product\/(\d+)$/);
+  if (match) return { page: "product", productId: Number(match[1]) };
+  return { page: "home" };
+}
+
 export default function App() {
+  const [route, setRoute] = useState<Route>(() => getRouteFromHash());
   const [activeCategory, setActiveCategory] = useState("All");
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
-  const [cart, setCart] = useState<{ product: Product; quantity: number }[]>([]);
+  const [cart, setCart] = useState<CartItem[]>([]);
   const [favorites, setFavorites] = useState<number[]>([]);
+  const [introVisible, setIntroVisible] = useState(false);
+  const [selectedSize, setSelectedSize] = useState("L");
+  const [selectedColor, setSelectedColor] = useState("Black");
+  const cursorRef = useRef<HTMLDivElement | null>(null);
 
-  const filteredProducts = useMemo(() => {
-    return products.filter((product) => {
-      const matchesCategory =
-        activeCategory === "All" ||
-        product.category === activeCategory;
+  useEffect(() => {
+    const onHashChange = () => {
+      setRoute(getRouteFromHash());
+      setMenuOpen(false);
+      window.scrollTo({ top: 0, behavior: "instant" });
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
 
-      const matchesSearch = product.name
-        .toLowerCase()
-        .includes(search.toLowerCase());
+  useEffect(() => {
+    let timer: number | undefined;
+    try {
+      if (!window.sessionStorage.getItem("bellnbuy-intro-played")) {
+        setIntroVisible(true);
+        window.sessionStorage.setItem("bellnbuy-intro-played", "yes");
+        timer = window.setTimeout(() => setIntroVisible(false), 2600);
+      }
+    } catch {
+      // The store remains usable if browser storage is unavailable.
+    }
+    return () => {
+      if (timer) window.clearTimeout(timer);
+    };
+  }, []);
 
-      return matchesCategory && matchesSearch;
-    });
-  }, [activeCategory, search]);
+  useEffect(() => {
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const cursor = cursorRef.current;
+    if (!cursor) return;
+    document.body.classList.add("has-cursor-glow");
 
-  const cartCount = cart.reduce(
-    (total, item) => total + item.quantity,
-    0
+    const move = (event: MouseEvent) => {
+      cursor.style.left = `${event.clientX}px`;
+      cursor.style.top = `${event.clientY}px`;
+      const target = event.target as HTMLElement | null;
+      cursor.classList.toggle(
+        "is-hovering",
+        Boolean(target?.closest("a, button, input, textarea, select, [role='button']"))
+      );
+    };
+    const hide = () => cursor.classList.add("is-hidden");
+    const show = () => cursor.classList.remove("is-hidden");
+
+    window.addEventListener("mousemove", move);
+    document.addEventListener("mouseleave", hide);
+    document.addEventListener("mouseenter", show);
+    return () => {
+      window.removeEventListener("mousemove", move);
+      document.removeEventListener("mouseleave", hide);
+      document.removeEventListener("mouseenter", show);
+      document.body.classList.remove("has-cursor-glow");
+    };
+  }, []);
+
+  const sortedProducts = useMemo(
+    () => [...products].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
+    []
+  );
+  const newArrivals = sortedProducts.slice(0, 4);
+
+  const filteredProducts = useMemo(
+    () =>
+      sortedProducts.filter((product) => {
+        const categoryMatch =
+          activeCategory === "All" || product.category === activeCategory;
+        const searchMatch = product.name.toLowerCase().includes(search.trim().toLowerCase());
+        return categoryMatch && searchMatch;
+      }),
+    [activeCategory, search, sortedProducts]
   );
 
+  const cartCount = cart.reduce((total, item) => total + item.quantity, 0);
   const subtotal = cart.reduce(
     (total, item) => total + item.product.price * item.quantity,
     0
   );
+  const selectedProduct =
+    route.page === "product"
+      ? products.find((product) => product.id === route.productId)
+      : undefined;
+  const relatedProducts = selectedProduct
+    ? sortedProducts.filter((product) => product.id !== selectedProduct.id)
+    : [];
 
-  function addToCart(product: Product) {
+  function navigate(path: string) {
+    if (window.location.hash === path) {
+      setRoute(getRouteFromHash());
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      window.location.hash = path;
+    }
+  }
+
+  function openProduct(product: Product) {
+    setSelectedSize("L");
+    setSelectedColor(product.color);
+    navigate(`/product/${product.id}`);
+  }
+
+  function addToCart(
+    product: Product,
+    size: string = "L",
+    color: string = product.color
+  ) {
     setCart((current) => {
       const existing = current.find(
-        (item) => item.product.id === product.id
+        (item) =>
+          item.product.id === product.id &&
+          item.size === size &&
+          item.color === color
       );
-
       if (existing) {
         return current.map((item) =>
-          item.product.id === product.id
+          item.product.id === product.id &&
+          item.size === size &&
+          item.color === color
             ? { ...item, quantity: item.quantity + 1 }
             : item
         );
       }
-
-      return [...current, { product, quantity: 1 }];
+      return [...current, { product, quantity: 1, size, color }];
     });
-
     setCartOpen(true);
   }
 
-  function updateQuantity(id: number, change: number) {
+  function updateQuantity(
+    id: number,
+    size: string,
+    color: string,
+    change: number
+  ) {
     setCart((current) =>
       current
         .map((item) =>
-          item.product.id === id
+          item.product.id === id &&
+          item.size === size &&
+          item.color === color
             ? { ...item, quantity: item.quantity + change }
             : item
         )
@@ -149,141 +266,264 @@ export default function App() {
     );
   }
 
-  return (
-    <div className="site-shell">
-      <div className="announcement">
-        <span>PREMIUM STREETWEAR</span>
-        <span className="announcement-dot">✳</span>
-        <span>CRAFTED FOR EVERYDAY LUXURY</span>
-        <span className="announcement-dot">✳</span>
-        <span>PAKISTAN</span>
-      </div>
-
-      <header className="navbar">
-        <button
-          className="icon-button mobile-menu-button"
-          onClick={() => setMenuOpen(!menuOpen)}
-          aria-label="Toggle menu"
-        >
-          {menuOpen ? <X /> : <Menu />}
-        </button>
-
-        <nav className="desktop-nav">
-          <a href="#shop">SHOP</a>
-          <a href="#new-arrivals">NEW ARRIVALS</a>
-          <a href="#about">OUR STORY</a>
-        </nav>
-
-        <a href="#home" className="brand-logo">
-          BELL<span>n</span>BUY
-          <small>MINIMAL STREETWEAR</small>
-        </a>
-
-        <div className="nav-actions">
+  function renderProductCard(product: Product, index: number) {
+    const favorite = favorites.includes(product.id);
+    return (
+      <motion.article
+        className="product-card"
+        key={product.id}
+        variants={reveal}
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, amount: 0.12 }}
+        transition={{ delay: (index % 4) * 0.07, duration: 0.55 }}
+        role="button"
+        tabIndex={0}
+        aria-label={`View ${product.name}`}
+        onClick={() => openProduct(product)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openProduct(product);
+          }
+        }}
+      >
+        <div className="product-image">
+          <img src={product.image} alt={product.name} loading="lazy" />
+          {product.badge && <span className="product-badge">{product.badge}</span>}
           <button
-            className="icon-button"
-            onClick={() => setSearchOpen(!searchOpen)}
-            aria-label="Search"
+            type="button"
+            className={`favorite-button ${favorite ? "active" : ""}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              toggleFavorite(product.id);
+            }}
+            aria-label={favorite ? "Remove from favorites" : "Add to favorites"}
           >
-            <Search />
+            <Heart size={18} fill={favorite ? "currentColor" : "none"} />
           </button>
-
           <button
-            className="cart-button"
-            onClick={() => setCartOpen(true)}
-            aria-label="Shopping cart"
+            type="button"
+            className="quick-add"
+            onClick={(event) => {
+              event.stopPropagation();
+              addToCart(product);
+            }}
           >
-            <ShoppingBag />
-            <span className="cart-count">{cartCount}</span>
+            QUICK ADD <Plus size={16} />
           </button>
         </div>
+        <div className="product-information">
+          <div>
+            <h3>{product.name}</h3>
+            <p>{product.color} / PREMIUM COTTON</p>
+          </div>
+          <strong>{formatPrice(product.price)}</strong>
+        </div>
+      </motion.article>
+    );
+  }
 
-        <AnimatePresence>
-          {menuOpen && (
-            <motion.div
-              className="mobile-nav"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
+  function renderHeader() {
+    return (
+      <>
+        <div className="announcement">
+          <span>PREMIUM STREETWEAR</span>
+          <span className="announcement-dot">✳</span>
+          <span>CRAFTED FOR EVERYDAY LUXURY</span>
+          <span className="announcement-dot">✳</span>
+          <span>PAKISTAN</span>
+        </div>
+        <header className="navbar">
+          <button
+            type="button"
+            className="icon-button mobile-menu-button"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-label="Toggle menu"
+          >
+            {menuOpen ? <X /> : <Menu />}
+          </button>
+          <nav className="desktop-nav" aria-label="Main navigation">
+            <a href="#shop">SHOP</a>
+            <a href="#new-arrivals">NEW ARRIVALS</a>
+            <a href="#about">OUR STORY</a>
+            <a href="#/collections" onClick={() => navigate("/collections")}>COLLECTIONS</a>
+          </nav>
+          <a
+            href="#home"
+            className="brand-logo"
+            onClick={() => {
+              if (route.page !== "home") navigate("/home");
+            }}
+          >
+            BELL<span>n</span>BUY
+            <small>MINIMAL STREETWEAR</small>
+          </a>
+          <div className="nav-actions">
+            <button
+              type="button"
+              className="icon-button"
+              onClick={() => setSearchOpen((open) => !open)}
+              aria-label="Search"
             >
-              <a href="#shop" onClick={() => setMenuOpen(false)}>SHOP</a>
-              <a href="#new-arrivals" onClick={() => setMenuOpen(false)}>NEW ARRIVALS</a>
-              <a href="#about" onClick={() => setMenuOpen(false)}>OUR STORY</a>
-              <a href="#contact" onClick={() => setMenuOpen(false)}>CONTACT</a>
+              <Search />
+            </button>
+            <button
+              type="button"
+              className="cart-button"
+              onClick={() => setCartOpen(true)}
+              aria-label="Shopping cart"
+            >
+              <ShoppingBag />
+              <span className="cart-count">{cartCount}</span>
+            </button>
+          </div>
+          <AnimatePresence>
+            {menuOpen && (
+              <motion.div
+                className="mobile-nav"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+              >
+                <a href="#shop" onClick={() => setMenuOpen(false)}>SHOP</a>
+                <a href="#new-arrivals" onClick={() => setMenuOpen(false)}>NEW ARRIVALS</a>
+                <a href="#about" onClick={() => setMenuOpen(false)}>OUR STORY</a>
+                <a
+                  href="#/collections"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    navigate("/collections");
+                  }}
+                >
+                  COLLECTIONS
+                </a>
+                <a href="#contact" onClick={() => setMenuOpen(false)}>CONTACT</a>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </header>
+        <AnimatePresence>
+          {searchOpen && (
+            <motion.div
+              className="search-panel"
+              initial={{ opacity: 0, y: -12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+            >
+              <Search size={20} />
+              <input
+                autoFocus
+                placeholder="Search the collection..."
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchOpen(false);
+                  setSearch("");
+                }}
+                aria-label="Clear search"
+              >
+                <X size={20} />
+              </button>
             </motion.div>
           )}
         </AnimatePresence>
-      </header>
+      </>
+    );
+  }
 
-      <AnimatePresence>
-        {searchOpen && (
-          <motion.div
-            className="search-panel"
-            initial={{ opacity: 0, y: -12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-          >
-            <Search size={20} />
-            <input
-              autoFocus
-              placeholder="Search the collection..."
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-            <button onClick={() => { setSearchOpen(false); setSearch(""); }}>
-              <X size={20} />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+  function renderFooter() {
+    return (
+      <footer className="footer">
+        <div className="footer-main">
+          <div className="footer-brand">
+            <a href="#home" className="brand-logo footer-logo">
+              BELL<span>n</span>BUY
+              <small>MINIMAL STREETWEAR</small>
+            </a>
+            <p>Crafted for everyday luxury.</p>
+            <a
+              href="https://www.instagram.com/bellnbuy/"
+              target="_blank"
+              rel="noreferrer"
+              className="social-link"
+            >
+              <ArrowUpRight size={19} /> INSTAGRAM
+            </a>
+          </div>
+          <div className="footer-column">
+            <h4>EXPLORE</h4>
+            <a href="#shop">Shop all</a>
+            <a href="#new-arrivals">New arrivals</a>
+            <a href="#about">Our story</a>
+            <a href="#/collections" onClick={() => navigate("/collections")}>Collections</a>
+          </div>
+          <div className="footer-column">
+            <h4>INFORMATION</h4>
+            <a href="#contact">Contact</a>
+            <a href="#contact">Shipping information</a>
+            <a href="#contact">Privacy policy</a>
+          </div>
+          <div className="footer-column">
+            <h4>GET IN TOUCH</h4>
+            <a href="mailto:teambnbworks@gmail.com">Email us</a>
+            <span>Pakistan</span>
+            <span>Cash on Delivery</span>
+          </div>
+        </div>
+        <div className="footer-bottom">
+          <span>© 2026 BELLnBUY. ALL RIGHTS RESERVED.</span>
+          <span>MADE FOR EVERYDAY LUXURY.</span>
+          <a href="#home">BACK TO TOP ↑</a>
+        </div>
+      </footer>
+    );
+  }
 
+  function renderHomePage() {
+    return (
       <main>
         <section className="hero" id="home">
           <div className="hero-glow hero-glow-one" />
           <div className="hero-glow hero-glow-two" />
-
           <div className="hero-content">
             <motion.div
               className="hero-copy"
               initial="hidden"
               animate="visible"
-              variants={{
-                visible: {
-                  transition: { staggerChildren: 0.14 },
-                },
-              }}
+              variants={{ visible: { transition: { staggerChildren: 0.14 } } }}
             >
               <motion.div variants={reveal} className="eyebrow">
                 <span className="eyebrow-line" />
                 THE NEW STANDARD OF STREETWEAR
               </motion.div>
-
               <motion.h1 variants={reveal}>
-                WEAR YOUR
-                <br />
-                <span>OWN</span> IDENTITY.
+                WEAR YOUR<br /><span>OWN</span> IDENTITY.
               </motion.h1>
-
               <motion.p variants={reveal}>
                 Minimal design. Premium comfort.
                 Streetwear made for those who move differently.
               </motion.p>
-
               <motion.div variants={reveal} className="hero-buttons">
-                <a href="#shop" className="primary-button">
+                <a
+                  href="#/collections"
+                  className="primary-button"
+                  onClick={() => navigate("/collections")}
+                >
                   EXPLORE COLLECTION <ArrowUpRight size={17} />
                 </a>
                 <a href="#about" className="text-button">
                   OUR STORY <ArrowRight size={16} />
                 </a>
               </motion.div>
-
               <motion.div variants={reveal} className="hero-bottom-note">
                 <span>01 / 04</span>
                 <span>EST. FOR EVERYDAY</span>
               </motion.div>
             </motion.div>
-
             <motion.div
               className="hero-visual"
               initial={{ opacity: 0, scale: 0.92, x: 30 }}
@@ -301,31 +541,23 @@ export default function App() {
                   <ArrowUpRight size={19} />
                 </div>
               </div>
-
               <div className="floating-label">
                 <span>DESIGNED</span>
                 <strong>TO STAND OUT.</strong>
                 <span>MADE TO BE YOURS.</span>
               </div>
-
               <div className="hero-orbit">BELLnBUY · BELLnBUY ·</div>
             </motion.div>
           </div>
-
-          <a href="#shop" className="scroll-indicator">
+          <a href="#new-arrivals" className="scroll-indicator">
             SCROLL TO EXPLORE <ArrowDown size={15} />
           </a>
           <div className="hero-number">B / 001</div>
         </section>
 
         <section className="brand-strip">
-          <span>MINIMAL DESIGN</span>
-          <span>✳</span>
-          <span>PREMIUM QUALITY</span>
-          <span>✳</span>
-          <span>EVERYDAY LUXURY</span>
-          <span>✳</span>
-          <span>BUILT DIFFERENT</span>
+          <span>MINIMAL DESIGN</span><span>✳</span><span>PREMIUM QUALITY</span>
+          <span>✳</span><span>EVERYDAY LUXURY</span><span>✳</span><span>BUILT DIFFERENT</span>
         </section>
 
         <section className="collection-section section-pad" id="new-arrivals">
@@ -340,50 +572,16 @@ export default function App() {
               <span className="eyebrow">THE LATEST DROP / 2026</span>
               <h2>FRESH <span>ARRIVALS.</span></h2>
             </div>
-            <a href="#shop" className="view-all">
+            <a
+              href="#/collections"
+              className="view-all"
+              onClick={() => navigate("/collections")}
+            >
               VIEW COLLECTION <ArrowUpRight size={17} />
             </a>
           </motion.div>
-
           <div className="product-grid">
-            {products.slice(0, 4).map((product, index) => (
-              <motion.article
-                className="product-card"
-                key={product.id}
-                variants={reveal}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.09 }}
-              >
-                <div className="product-image">
-                  <img src={product.image} alt={product.name} />
-                  {product.badge && (
-                    <span className="product-badge">{product.badge}</span>
-                  )}
-                  <button
-                    className={`favorite-button ${favorites.includes(product.id) ? "active" : ""}`}
-                    onClick={() => toggleFavorite(product.id)}
-                    aria-label="Add to favorites"
-                  >
-                    <Heart size={18} fill={favorites.includes(product.id) ? "currentColor" : "none"} />
-                  </button>
-                  <button
-                    className="quick-add"
-                    onClick={() => addToCart(product)}
-                  >
-                    QUICK ADD <Plus size={16} />
-                  </button>
-                </div>
-                <div className="product-information">
-                  <div>
-                    <h3>{product.name}</h3>
-                    <p>{product.color} / PREMIUM COTTON</p>
-                  </div>
-                  <strong>{formatPrice(product.price)}</strong>
-                </div>
-              </motion.article>
-            ))}
+            {newArrivals.map((product, index) => renderProductCard(product, index))}
           </div>
         </section>
 
@@ -391,11 +589,7 @@ export default function App() {
           <div className="manifesto-decoration">B</div>
           <div className="manifesto-content">
             <span className="eyebrow">MORE THAN JUST CLOTHING</span>
-            <h2>
-              LESS NOISE.
-              <br />
-              <span>MORE IDENTITY.</span>
-            </h2>
+            <h2>LESS NOISE.<br /><span>MORE IDENTITY.</span></h2>
             <p>
               BELLnBUY is built around the idea that great style
               doesn't need to be complicated. Clean silhouettes,
@@ -406,8 +600,7 @@ export default function App() {
             </a>
           </div>
           <div className="manifesto-side">
-            <span>01</span>
-            <span>DESIGN WITH PURPOSE.</span>
+            <span>01</span><span>DESIGN WITH PURPOSE.</span>
           </div>
         </section>
 
@@ -421,11 +614,11 @@ export default function App() {
               {filteredProducts.length.toString().padStart(2, "0")} PRODUCTS
             </span>
           </div>
-
           <div className="filter-bar">
             <div className="category-filters">
               {categories.map((category) => (
                 <button
+                  type="button"
                   key={category}
                   className={activeCategory === category ? "selected" : ""}
                   onClick={() => setActiveCategory(category)}
@@ -434,45 +627,13 @@ export default function App() {
                 </button>
               ))}
             </div>
-            <span className="filter-label">
-              COLLECTION <ChevronDown size={15} />
-            </span>
+            <span className="filter-label">COLLECTION <ChevronDown size={15} /></span>
           </div>
-
           <div className="product-grid">
-            {filteredProducts.map((product) => (
-              <article className="product-card" key={product.id}>
-                <div className="product-image">
-                  <img src={product.image} alt={product.name} />
-                  {product.badge && (
-                    <span className="product-badge">{product.badge}</span>
-                  )}
-                  <button
-                    className={`favorite-button ${favorites.includes(product.id) ? "active" : ""}`}
-                    onClick={() => toggleFavorite(product.id)}
-                    aria-label="Add to favorites"
-                  >
-                    <Heart size={18} fill={favorites.includes(product.id) ? "currentColor" : "none"} />
-                  </button>
-                  <button className="quick-add" onClick={() => addToCart(product)}>
-                    QUICK ADD <Plus size={16} />
-                  </button>
-                </div>
-                <div className="product-information">
-                  <div>
-                    <h3>{product.name}</h3>
-                    <p>{product.color} / PREMIUM COTTON</p>
-                  </div>
-                  <strong>{formatPrice(product.price)}</strong>
-                </div>
-              </article>
-            ))}
+            {filteredProducts.map((product, index) => renderProductCard(product, index))}
           </div>
-
           {filteredProducts.length === 0 && (
-            <div className="empty-search">
-              No products found. Try another search.
-            </div>
+            <div className="empty-search">No products found. Try another search.</div>
           )}
         </section>
 
@@ -481,6 +642,7 @@ export default function App() {
             <img
               src="https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=1200"
               alt="Premium fashion essentials"
+              loading="lazy"
             />
           </div>
           <div className="quality-copy">
@@ -495,7 +657,11 @@ export default function App() {
               <span><Check size={17} /> RELAXED SILHOUETTES</span>
               <span><Check size={17} /> EVERYDAY COMFORT</span>
             </div>
-            <a href="#shop" className="primary-button">
+            <a
+              href="#/collections"
+              className="primary-button"
+              onClick={() => navigate("/collections")}
+            >
               SHOP THE DROP <ArrowUpRight size={17} />
             </a>
           </div>
@@ -513,50 +679,229 @@ export default function App() {
           >
             FOLLOW ON INSTAGRAM <ArrowUpRight size={17} />
           </a>
+          <p className="cod-note">SECURE YOUR ORDER WITH CASH ON DELIVERY.</p>
         </section>
       </main>
+    );
+  }
 
-      <footer className="footer">
-        <div className="footer-main">
-          <div className="footer-brand">
-            <a href="#home" className="brand-logo footer-logo">
-              BELL<span>n</span>BUY
-              <small>MINIMAL STREETWEAR</small>
-            </a>
-            <p>Crafted for everyday luxury.</p>
-            <a href="https://www.instagram.com/bellnbuy/" target="_blank" rel="noreferrer" className="social-link">
-              <ArrowUpRight size={19} /> INSTAGRAM
-            </a>
-          </div>
-
-          <div className="footer-column">
-            <h4>EXPLORE</h4>
-            <a href="#shop">Shop all</a>
-            <a href="#new-arrivals">New arrivals</a>
-            <a href="#about">Our story</a>
-          </div>
-
-          <div className="footer-column">
-            <h4>INFORMATION</h4>
-            <a href="#contact">Contact</a>
-            <a href="#contact">Shipping information</a>
-            <a href="#contact">Privacy policy</a>
-          </div>
-
-          <div className="footer-column">
-            <h4>GET IN TOUCH</h4>
-            <a href="mailto:teambnbworks@gmail.com">Email us</a>
-            <span>Pakistan</span>
-            <span>Cash on Delivery</span>
+  function renderCollectionsPage() {
+    return (
+      <main className="collections-page">
+        <div className="collections-header">
+          <span className="eyebrow">BELLnBUY / THE COMPLETE EDIT</span>
+          <h1>ALL <span>COLLECTIONS.</span></h1>
+          <p>Explore every BELLnBUY essential in one place.</p>
+          <div className="collections-meta">
+            <span>{filteredProducts.length.toString().padStart(2, "0")} PRODUCTS</span>
+            <span>PREMIUM STREETWEAR · PAKISTAN</span>
           </div>
         </div>
-
-        <div className="footer-bottom">
-          <span>© 2026 BELLnBUY. ALL RIGHTS RESERVED.</span>
+        <div className="filter-bar">
+          <div className="category-filters">
+            {categories.map((category) => (
+              <button
+                type="button"
+                key={category}
+                className={activeCategory === category ? "selected" : ""}
+                onClick={() => setActiveCategory(category)}
+              >
+                {category}
+              </button>
+            ))}
+          </div>
+          <span className="filter-label">LATEST FIRST <ChevronDown size={15} /></span>
+        </div>
+        <div className="collections-grid">
+          {filteredProducts.map((product, index) => (
+            <div className="collection-product" key={product.id}>
+              {renderProductCard(product, index)}
+            </div>
+          ))}
+        </div>
+        {filteredProducts.length === 0 && (
+          <div className="empty-search">No products found. Try another search.</div>
+        )}
+        <div className="collections-bottom-note">
           <span>MADE FOR EVERYDAY LUXURY.</span>
-          <a href="#home">BACK TO TOP ↑</a>
+          <span>MORE DROPS COMING SOON.</span>
         </div>
-      </footer>
+      </main>
+    );
+  }
+
+  function renderProductPage(product: Product) {
+    return (
+      <main className="product-detail-page">
+        <div className="product-detail-breadcrumb">
+          <button type="button" onClick={() => navigate("/home")}>
+            <ArrowLeft size={15} /> BACK TO HOME
+          </button>
+          <span>/</span>
+          <button type="button" onClick={() => navigate("/collections")}>COLLECTIONS</button>
+          <span>/</span>
+          <span>{product.name.toUpperCase()}</span>
+        </div>
+
+        <section className="product-detail-layout">
+          <div className="product-detail-gallery">
+            <div className="product-detail-image">
+              <img src={product.image} alt={product.name} />
+              {product.badge && <span className="product-badge">{product.badge}</span>}
+            </div>
+            <div className="product-gallery-caption">
+              <span>BELLnBUY / EVERYDAY ESSENTIALS</span>
+              <span>01 / 01</span>
+            </div>
+          </div>
+
+          <div className="product-detail-info">
+            <span className="eyebrow">{product.category.toUpperCase()}</span>
+            <h1>{product.name}</h1>
+            <strong className="product-detail-price">{formatPrice(product.price)}</strong>
+            <p className="product-detail-description">{product.description}</p>
+            <div className="product-detail-meta">
+              <span><Check size={16} /> PREMIUM COTTON</span>
+              <span><Check size={16} /> RELAXED OVERSIZED FIT</span>
+              <span><Check size={16} /> CASH ON DELIVERY</span>
+            </div>
+
+            <div className="product-options">
+              <div className="option-group">
+                <div className="option-heading"><span>SELECT SIZE</span><span>SIZE GUIDE</span></div>
+                <div className="option-values">
+                  {["S", "M", "L", "XL"].map((size) => (
+                    <button
+                      type="button"
+                      key={size}
+                      className={`option-button ${selectedSize === size ? "selected" : ""}`}
+                      onClick={() => setSelectedSize(size)}
+                    >
+                      {size}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="option-group">
+                <div className="option-heading">
+                  <span>SELECT COLOUR</span><span>{selectedColor.toUpperCase()}</span>
+                </div>
+                <div className="option-values">
+                  {["Black", "White", "Cream"].map((color) => (
+                    <button
+                      type="button"
+                      key={color}
+                      className={`option-button color-option ${selectedColor === color ? "selected" : ""}`}
+                      onClick={() => setSelectedColor(color)}
+                    >
+                      {color}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="primary-button product-add-button"
+              onClick={() => addToCart(product, selectedSize, selectedColor)}
+            >
+              ADD TO BAG <ShoppingBag size={17} />
+            </button>
+            <div className="product-delivery-note">
+              <span><Check size={16} /> CASH ON DELIVERY AVAILABLE</span>
+              <span>Delivery details confirmed at checkout.</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="related-products">
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">COMPLETE YOUR ROTATION</span>
+              <h2>YOU MAY ALSO <span>LIKE.</span></h2>
+            </div>
+            <a
+              href="#/collections"
+              className="view-all"
+              onClick={() => navigate("/collections")}
+            >
+              VIEW ALL <ArrowUpRight size={17} />
+            </a>
+          </div>
+          <div className="product-grid">
+            {relatedProducts.map((related, index) => renderProductCard(related, index))}
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <div className="site-shell">
+      <AnimatePresence>
+        {introVisible && (
+          <motion.div
+            className="opening-screen"
+            initial={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.65, ease: "easeInOut" } }}
+          >
+            <motion.div
+              className="opening-content"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, ease: "easeOut" }}
+            >
+              <div className="opening-logo">B</div>
+              <div className="opening-wordmark">BELL<span>n</span>BUY</div>
+              <div className="opening-tagline">MINIMAL STREETWEAR · PAKISTAN</div>
+              <div className="opening-progress">
+                <motion.span
+                  initial={{ scaleX: 0 }}
+                  animate={{ scaleX: 1 }}
+                  transition={{ duration: 1.8, ease: "easeInOut" }}
+                />
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="cursor-glow" ref={cursorRef} aria-hidden="true" />
+      {renderHeader()}
+
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={route.page === "product" ? `product-${route.productId}` : route.page}
+          className="page-transition"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.28 }}
+        >
+          {route.page === "home" && renderHomePage()}
+          {route.page === "collections" && renderCollectionsPage()}
+          {route.page === "product" &&
+            (selectedProduct ? (
+              renderProductPage(selectedProduct)
+            ) : (
+              <main className="collections-page">
+                <div className="collections-header">
+                  <h1>PRODUCT <span>NOT FOUND.</span></h1>
+                  <button
+                    type="button"
+                    className="primary-button"
+                    onClick={() => navigate("/collections")}
+                  >
+                    BROWSE COLLECTIONS <ArrowRight size={17} />
+                  </button>
+                </div>
+              </main>
+            ))}
+        </motion.div>
+      </AnimatePresence>
+
+      {renderFooter()}
 
       <AnimatePresence>
         {cartOpen && (
@@ -577,17 +922,17 @@ export default function App() {
             >
               <div className="drawer-header">
                 <h2>YOUR BAG <span>({cartCount})</span></h2>
-                <button onClick={() => setCartOpen(false)} aria-label="Close cart">
+                <button type="button" onClick={() => setCartOpen(false)} aria-label="Close cart">
                   <X />
                 </button>
               </div>
-
               {cart.length === 0 ? (
                 <div className="empty-cart">
                   <ShoppingBag size={38} />
                   <h3>Your bag is empty.</h3>
                   <p>Discover your next everyday essential.</p>
                   <button
+                    type="button"
                     className="primary-button"
                     onClick={() => setCartOpen(false)}
                   >
@@ -598,17 +943,25 @@ export default function App() {
                 <>
                   <div className="cart-items">
                     {cart.map((item) => (
-                      <div className="cart-item" key={item.product.id}>
+                      <div className="cart-item" key={`${item.product.id}-${item.size}-${item.color}`}>
                         <img src={item.product.image} alt={item.product.name} />
                         <div className="cart-item-info">
                           <h3>{item.product.name}</h3>
-                          <p>{formatPrice(item.product.price)}</p>
+                          <p>{formatPrice(item.product.price)} · {item.color} · Size {item.size}</p>
                           <div className="quantity-control">
-                            <button onClick={() => updateQuantity(item.product.id, -1)} aria-label="Decrease quantity">
+                            <button
+                              type="button"
+                              onClick={() => updateQuantity(item.product.id, item.size, item.color, -1)}
+                              aria-label="Decrease quantity"
+                            >
                               <Minus size={13} />
                             </button>
                             <span>{item.quantity}</span>
-                            <button onClick={() => updateQuantity(item.product.id, 1)} aria-label="Increase quantity">
+                            <button
+                              type="button"
+                              onClick={() => updateQuantity(item.product.id, item.size, item.color, 1)}
+                              aria-label="Increase quantity"
+                            >
                               <Plus size={13} />
                             </button>
                           </div>
@@ -618,16 +971,14 @@ export default function App() {
                     ))}
                   </div>
                   <div className="cart-summary">
-                    <div>
-                      <span>Subtotal</span>
-                      <strong>{formatPrice(subtotal)}</strong>
-                    </div>
+                    <div><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></div>
                     <p>Delivery charges calculated at checkout.</p>
                     <button
+                      type="button"
                       className="primary-button checkout-button"
-                      onClick={() => {
-                        alert("Checkout will be connected to the secure COD order system in the next development stage.");
-                      }}
+                      onClick={() =>
+                        alert("Checkout will be connected to the secure COD order system in the next development stage.")
+                      }
                     >
                       CONTINUE TO CHECKOUT <ArrowRight size={17} />
                     </button>

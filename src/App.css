@@ -50,7 +50,7 @@ input:focus-visible {
 }
 
 .site-shell {
-  overflow: hidden;
+  overflow: clip;
   background: var(--cream);
 }
 
@@ -1374,5 +1374,719 @@ input:focus-visible {
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
+  }
+}
+
+
+/* =========================================================
+   BELLnBUY PREMIUM INTERACTION LAYER
+   Prepared for the upcoming App.tsx intro, cursor and
+   Collections / Product Detail components.
+   ========================================================= */
+
+:root {
+  --green-deep: #10291d;
+  --green-soft: #789477;
+  --glow-green: rgba(111, 153, 111, .22);
+  --glow-cream: rgba(220, 218, 184, .28);
+  --surface-glass: rgba(250, 250, 245, .72);
+  --ease-premium: cubic-bezier(.22, 1, .36, 1);
+}
+
+/* Layered ambient light: subtle enough to preserve product clarity. */
+body {
+  background:
+    radial-gradient(ellipse at 8% 8%, rgba(176, 194, 157, .13), transparent 34%),
+    radial-gradient(ellipse at 92% 28%, rgba(207, 207, 172, .15), transparent 31%),
+    var(--cream);
+}
+
+.site-shell {
+  position: relative;
+  isolation: isolate;
+}
+
+.site-shell::before,
+.site-shell::after {
+  content: "";
+  position: fixed;
+  width: 34rem;
+  height: 34rem;
+  border-radius: 50%;
+  filter: blur(100px);
+  opacity: .22;
+  pointer-events: none;
+  z-index: -1;
+  animation: ambientDrift 19s ease-in-out infinite alternate;
+}
+
+.site-shell::before {
+  top: 8%;
+  left: -22rem;
+  background: #b5c7a6;
+}
+
+.site-shell::after {
+  right: -23rem;
+  bottom: 5%;
+  background: #d8d4ad;
+  animation-delay: -8s;
+}
+
+@keyframes ambientDrift {
+  from { transform: translate3d(0, 0, 0) scale(.92); }
+  to { transform: translate3d(5rem, -3rem, 0) scale(1.12); }
+}
+
+/* Sticky header polish. */
+.navbar {
+  transition:
+    height .45s var(--ease-premium),
+    background .35s ease,
+    box-shadow .35s ease,
+    border-color .35s ease;
+}
+
+.desktop-nav a,
+.mobile-nav a,
+.nav-actions button,
+.icon-button,
+.cart-button {
+  transition:
+    color .25s ease,
+    opacity .25s ease,
+    transform .3s var(--ease-premium);
+}
+
+.desktop-nav a:hover,
+.mobile-nav a:hover {
+  color: var(--green-soft);
+  transform: translateY(-1px);
+}
+
+.icon-button:hover,
+.cart-button:hover {
+  transform: translateY(-2px);
+  color: #6d8e6d;
+}
+
+/* Soft glow on primary interactive surfaces. */
+.primary-button,
+.light-button,
+.quick-add,
+.checkout-button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition:
+    transform .35s var(--ease-premium),
+    box-shadow .35s ease,
+    background .3s ease,
+    border-color .3s ease;
+}
+
+.primary-button::before,
+.light-button::before,
+.quick-add::before,
+.checkout-button::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 20%, rgba(255,255,255,.25) 48%, transparent 76%);
+  transform: translateX(-130%);
+  transition: transform .75s var(--ease-premium);
+}
+
+.primary-button:hover::before,
+.light-button:hover::before,
+.quick-add:hover::before,
+.checkout-button:hover::before {
+  transform: translateX(130%);
+}
+
+.primary-button:hover,
+.light-button:hover,
+.quick-add:hover,
+.checkout-button:hover {
+  box-shadow: 0 12px 34px rgba(24, 60, 43, .16), 0 0 22px var(--glow-green);
+}
+
+/* Product card motion and image treatment. */
+.product-card {
+  position: relative;
+  transform: translateZ(0);
+  transition: transform .45s var(--ease-premium);
+}
+
+.product-card:hover {
+  transform: translateY(-5px);
+}
+
+.product-image {
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(255,255,255,.7), transparent 70%),
+    #eceee5;
+}
+
+.product-image img {
+  will-change: transform;
+}
+
+.product-card:hover .product-image img {
+  transform: scale(1.045);
+}
+
+.product-information h3 {
+  transition: color .25s ease;
+}
+
+.product-card:hover .product-information h3 {
+  color: #64856a;
+}
+
+.product-badge {
+  z-index: 2;
+  backdrop-filter: blur(10px);
+}
+
+/* Richer hero / editorial visual depth. */
+.hero {
+  background:
+    radial-gradient(ellipse at 78% 25%, rgba(159, 184, 144, .30), transparent 39%),
+    radial-gradient(ellipse at 12% 92%, rgba(216, 216, 183, .24), transparent 35%),
+    linear-gradient(120deg, #f8f8f3 12%, #f0f2e8 100%);
+}
+
+.hero-image-frame {
+  box-shadow: 0 28px 80px rgba(31, 51, 35, .12);
+}
+
+.hero-image-frame img,
+.quality-image img {
+  transition: transform 1.1s var(--ease-premium), filter .8s ease;
+}
+
+.hero-image-frame:hover img,
+.quality-image:hover img {
+  transform: scale(1.035);
+}
+
+.manifesto {
+  background:
+    radial-gradient(ellipse at 85% 12%, rgba(133, 170, 119, .31), transparent 42%),
+    radial-gradient(ellipse at 5% 100%, rgba(45, 92, 62, .55), transparent 42%),
+    #183c2b;
+}
+
+/* ---------- Opening / logo reveal (App.tsx will render this) ---------- */
+.opening-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(137, 166, 122, .22), transparent 42%),
+    linear-gradient(135deg, #f8f8f3, #e9eee4 55%, #f8f8f3);
+  color: var(--green-deep);
+  isolation: isolate;
+}
+
+.opening-screen::before,
+.opening-screen::after {
+  content: "";
+  position: absolute;
+  width: min(70vw, 680px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(85px);
+  pointer-events: none;
+  opacity: .48;
+  z-index: -1;
+  animation: openingAura 4.5s ease-in-out infinite alternate;
+}
+
+.opening-screen::before {
+  background: rgba(132, 166, 119, .38);
+  transform: translate(-25%, -12%);
+}
+
+.opening-screen::after {
+  background: rgba(218, 213, 174, .48);
+  transform: translate(28%, 20%);
+  animation-delay: -2s;
+}
+
+.opening-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+  padding: 24px;
+  animation: openingContentIn 1s var(--ease-premium) both;
+}
+
+.opening-logo {
+  width: clamp(125px, 19vw, 220px);
+  max-height: 150px;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 28px rgba(24, 60, 43, .12));
+}
+
+.opening-wordmark {
+  font-family: 'Manrope', sans-serif;
+  font-size: clamp(35px, 7vw, 76px);
+  font-weight: 800;
+  letter-spacing: -.075em;
+  line-height: 1;
+}
+
+.opening-tagline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .42em;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .28em;
+  color: #61775e;
+}
+
+.opening-tagline span {
+  display: inline-block;
+  animation: openingLetterIn .55s var(--ease-premium) both;
+}
+
+.opening-progress {
+  width: 112px;
+  height: 1px;
+  margin-top: 15px;
+  overflow: hidden;
+  background: rgba(24, 60, 43, .15);
+}
+
+.opening-progress::after {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--green);
+  transform-origin: left;
+  animation: openingProgress 2.3s var(--ease-premium) both;
+}
+
+.opening-screen.is-leaving {
+  animation: openingScreenOut .75s var(--ease-premium) forwards;
+  pointer-events: none;
+}
+
+@keyframes openingAura {
+  from { transform: translate(-20%, -12%) scale(.9); }
+  to { transform: translate(20%, 12%) scale(1.12); }
+}
+
+@keyframes openingContentIn {
+  from { opacity: 0; transform: translateY(18px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes openingLetterIn {
+  from { opacity: 0; transform: translateY(9px); filter: blur(5px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+@keyframes openingProgress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes openingScreenOut {
+  to { opacity: 0; visibility: hidden; }
+}
+
+/* ---------- Custom glowing cursor (desktop only) ---------- */
+.cursor-glow {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 230px;
+  height: 230px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9998;
+  opacity: 0;
+  background: radial-gradient(circle, rgba(123, 158, 113, .19) 0%, rgba(157, 181, 139, .10) 34%, transparent 72%);
+  filter: blur(7px);
+  transform: translate3d(-50%, -50%, 0);
+  transition: opacity .25s ease, width .3s ease, height .3s ease;
+  mix-blend-mode: multiply;
+}
+
+body.has-cursor-glow .cursor-glow {
+  opacity: 1;
+}
+
+body.has-cursor-glow,
+body.has-cursor-glow a,
+body.has-cursor-glow button {
+  cursor: none;
+}
+
+body.has-cursor-glow .cursor-glow.is-hovering {
+  width: 310px;
+  height: 310px;
+  background: radial-gradient(circle, rgba(123, 158, 113, .24), rgba(157, 181, 139, .11) 40%, transparent 72%);
+}
+
+@media (hover: none), (pointer: coarse), (max-width: 700px) {
+  .cursor-glow {
+    display: none !important;
+  }
+
+  body.has-cursor-glow,
+  body.has-cursor-glow a,
+  body.has-cursor-glow button {
+    cursor: auto;
+  }
+}
+
+/* ---------- Collections gallery ---------- */
+.collections-page {
+  min-height: 70vh;
+  padding: clamp(58px, 8vw, 112px) 7.5%;
+  background:
+    radial-gradient(ellipse at 85% 0%, rgba(173, 190, 151, .16), transparent 35%),
+    var(--cream);
+}
+
+.collections-header {
+  max-width: 780px;
+  margin: 0 auto 54px;
+  text-align: center;
+}
+
+.collections-header h1 {
+  margin: 18px 0;
+  font-family: 'Manrope', sans-serif;
+  font-size: clamp(42px, 7vw, 88px);
+  line-height: .98;
+  letter-spacing: -.065em;
+}
+
+.collections-header p {
+  max-width: 520px;
+  margin: 0 auto;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+.collections-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 38px 22px;
+}
+
+.collection-product {
+  min-width: 0;
+  cursor: pointer;
+  transition: transform .4s var(--ease-premium);
+}
+
+.collection-product:hover {
+  transform: translateY(-5px);
+}
+
+.collection-product-image {
+  position: relative;
+  aspect-ratio:  .78;
+  overflow: hidden;
+  background: #eceee5;
+}
+
+.collection-product-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .85s var(--ease-premium);
+}
+
+.collection-product:hover .collection-product-image img {
+  transform: scale(1.055);
+}
+
+.collection-product-copy {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-top: 15px;
+}
+
+.collection-product-copy h2,
+.collection-product-copy h3 {
+  margin: 0 0 7px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.collection-product-copy p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.collection-product-price {
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* ---------- Product detail page ---------- */
+.product-detail-page {
+  padding: 35px 7.5% 100px;
+  background: var(--cream);
+}
+
+.product-detail-breadcrumb {
+  margin: 0 0 28px;
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.product-detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr);
+  gap: clamp(35px, 6vw, 90px);
+  align-items: start;
+}
+
+.product-detail-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.product-detail-gallery img {
+  display: block;
+  width: 100%;
+  aspect-ratio: .78;
+  object-fit: cover;
+  background: #eceee5;
+}
+
+.product-detail-info {
+  position: sticky;
+  top: 120px;
+  padding: 18px 0;
+}
+
+.product-detail-info h1 {
+  margin: 12px 0;
+  font-family: 'Manrope', sans-serif;
+  font-size: clamp(30px, 4vw, 52px);
+  line-height: 1.05;
+  letter-spacing: -.055em;
+}
+
+.product-detail-price {
+  display: block;
+  margin: 20px 0;
+  font-size: 17px;
+}
+
+.product-detail-description {
+  max-width: 470px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+.product-option-group {
+  margin: 28px 0;
+}
+
+.product-option-group h3 {
+  margin: 0 0 13px;
+  font-size: 9px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.product-option-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.product-option-list button {
+  min-width: 42px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--dark);
+  font-size: 10px;
+  transition: all .25s ease;
+}
+
+.product-option-list button:hover,
+.product-option-list button[aria-pressed="true"] {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
+}
+
+.related-products {
+  padding: 75px 7.5% 100px;
+}
+
+.related-products .section-heading {
+  margin-bottom: 35px;
+}
+
+/* Page transition wrapper for React Router / AnimatePresence. */
+.page-transition {
+  min-height: 50vh;
+  animation: pageReveal .65s var(--ease-premium) both;
+}
+
+@keyframes pageReveal {
+  from { opacity: 0; transform: translateY(13px); filter: blur(3px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+/* Scroll reveal classes; App.tsx can toggle .is-visible via IntersectionObserver. */
+.reveal-up,
+.reveal-fade,
+.reveal-word {
+  opacity: 0;
+  transition:
+    opacity .8s ease,
+    transform .8s var(--ease-premium),
+    filter .8s ease;
+}
+
+.reveal-up {
+  transform: translateY(24px);
+}
+
+.reveal-fade {
+  filter: blur(5px);
+}
+
+.reveal-word {
+  display: inline-block;
+  transform: translateY(16px);
+}
+
+.reveal-up.is-visible,
+.reveal-fade.is-visible,
+.reveal-word.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+
+/* Mobile refinements for the new gallery and product detail layouts. */
+@media (max-width: 900px) {
+  .collections-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 30px 16px;
+  }
+
+  .product-detail-layout {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .product-detail-info {
+    position: static;
+    padding: 10px 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .collections-page {
+    padding: 65px 6% 80px;
+  }
+
+  .collections-header {
+    margin-bottom: 35px;
+  }
+
+  .collections-header h1 {
+    font-size: clamp(40px, 12vw, 60px);
+  }
+
+  .collections-grid {
+    gap: 26px 11px;
+  }
+
+  .collection-product-copy {
+    flex-direction: column;
+    gap: 7px;
+    padding-top: 11px;
+  }
+
+  .collection-product-copy h2,
+  .collection-product-copy h3 {
+    font-size: 10px;
+    line-height: 1.5;
+  }
+
+  .collection-product-copy p {
+    font-size: 8px;
+  }
+
+  .collection-product-price {
+    font-size: 11px;
+  }
+
+  .product-detail-page {
+    padding: 22px 5% 70px;
+  }
+
+  .product-detail-gallery {
+    gap: 7px;
+  }
+
+  .product-detail-info h1 {
+    font-size: 36px;
+  }
+
+  .related-products {
+    padding: 55px 6% 75px;
+  }
+}
+
+/* Respect system motion preferences for every added effect. */
+@media (prefers-reduced-motion: reduce) {
+  .site-shell::before,
+  .site-shell::after,
+  .opening-screen::before,
+  .opening-screen::after,
+  .opening-content,
+  .opening-tagline span,
+  .opening-progress::after,
+  .page-transition {
+    animation: none !important;
+  }
+
+  .reveal-up,
+  .reveal-fade,
+  .reveal-word {
+    opacity: 1;
+    transform: none;
+    filter: none;
   }
 }
