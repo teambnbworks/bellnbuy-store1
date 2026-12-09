@@ -58,7 +58,7 @@ export default function SiteContentEditor() {
       content_key: settingKey,
       label: field.label + " slideshow animation",
       section: field.section,
-      content_type: "animation",
+      content_type: "text",
       content_value: animation,
       updated_at: new Date().toISOString(),
     }, { onConflict: "content_key" });
