@@ -34,8 +34,8 @@ const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 
 const emptyProduct = {
   name: "", slug: "", description: "", category: "Oversized Tees",
-  price_pkr: "1349", compare_at_price_pkr: "", material: "Premium Cotton · 240 GSM",
-  sizes: "S, M, L, XL", colors: "Black, White", stock: "20",
+  price_pkr: "1349", compare_at_price_pkr: "",
+  sizes: "S, M, L, XL", colors: "Black, White", in_stock: true,
   is_active: true, is_new_arrival: true,
 };
 
@@ -143,8 +143,8 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
       name: product.name, slug: product.slug, description: product.description,
       category: product.category, price_pkr: String(product.price),
       compare_at_price_pkr: product.compare_at_price ? String(product.compare_at_price) : "",
-      material: product.material, sizes: product.sizes.join(", "), colors: product.colors.join(", "),
-      stock: String(product.stock), is_active: product.is_active, is_new_arrival: product.is_new_arrival,
+      sizes: product.sizes.join(", "), colors: product.colors.join(", "),
+      in_stock: Number(product.stock) > 0, is_active: product.is_active, is_new_arrival: product.is_new_arrival,
     });
     setKeptImages([...(product.images ?? [])].slice(0, 10));
     setImageFiles([]);
@@ -172,9 +172,10 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
         name: form.name.trim(), slug: (form.slug || form.name).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
         description: form.description.trim(), category: form.category,
         price: Number(form.price_pkr), compare_at_price: form.compare_at_price_pkr ? Number(form.compare_at_price_pkr) : null, product_type: "T-Shirt",
-        material: form.material.trim(), sizes: form.sizes.split(",").map(x => x.trim()).filter(Boolean),
+        material: editingId ? (products.find(product => product.id === editingId)?.material ?? "Premium Cotton · 240 GSM") : "Premium Cotton · 240 GSM",
+        sizes: form.sizes.split(",").map(x => x.trim()).filter(Boolean),
         colors: form.colors.split(",").map(x => x.trim()).filter(Boolean),
-        stock: Number(form.stock), images, is_active: form.is_active, is_new_arrival: form.is_new_arrival,
+        stock: form.in_stock ? 999999 : 0, images, is_active: form.is_active, is_new_arrival: form.is_new_arrival,
         updated_at: new Date().toISOString(),
       };
       const result = editingId
@@ -299,13 +300,13 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
           <div className="admin-section-heading"><div><span className="admin-section-eyebrow">STORE CATALOGUE</span><h2>All products</h2><p>{products.length} products in your store</p></div><button className="admin-new-upload" onClick={() => { setTab("upload"); setEditingId(null); setForm(emptyProduct); setKeptImages([]); setImageFiles([]); }}><ImagePlus size={17} /> NEW UPLOAD</button></div>
           <input className="admin-search" type="search" placeholder="Search products by name, category or SKU…" value={productSearch} onChange={e => setProductSearch(e.target.value)} />
           <div className="admin-product-table">
-            <div className="admin-product-table-head"><span>PRODUCT</span><span>PRICE</span><span>STOCK</span><span>VISIBILITY</span><span>ACTIONS</span></div>
+            <div className="admin-product-table-head"><span>PRODUCT</span><span>PRICE</span><span>AVAILABILITY</span><span>VISIBILITY</span><span>ACTIONS</span></div>
             {products.filter(product => [product.name, product.category, product.slug].join(" ").toLowerCase().includes(productSearch.trim().toLowerCase())).map(product => <article key={product.id} className="admin-product-row admin-product-row-full">
               <div className="admin-product-info">{product.images?.[0] ? <img src={product.images[0]} alt={product.name} /> : <div className="admin-product-placeholder"><Package size={20} /></div>}
                 <div className="admin-product-name"><strong>{product.name}</strong><span>{product.category} · {product.sizes?.join(" / ") || "Sizes not set"}</span></div>
               </div>
               <strong className="admin-product-price">Rs. {Number(product.price).toLocaleString("en-PK")}</strong>
-              <span className={product.stock <= 3 ? "admin-stock-low" : "admin-stock"}>{product.stock} units</span>
+              <span className={product.stock > 0 ? "admin-stock" : "admin-stock-low"}>{product.stock > 0 ? "IN STOCK" : "OUT OF STOCK"}</span>
               <span className={product.is_active ? "admin-visibility-live" : "admin-visibility-hidden"}>{product.is_active ? "LIVE" : "HIDDEN"}{product.is_new_arrival ? " · NEW" : ""}</span>
               <div className="admin-product-actions"><button onClick={() => editProduct(product)}>EDIT</button><button className="danger" onClick={() => void deleteProduct(product.id)} aria-label={`Delete ${product.name}`}><Trash2 size={15} /></button></div>
             </article>)}
@@ -320,8 +321,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
             <label>Slug<input value={form.slug} onChange={e => setForm({...form,slug:e.target.value})} placeholder="Auto-generated if blank" /></label>
             <label>Description<textarea value={form.description} onChange={e => setForm({...form,description:e.target.value})} /></label>
             <div className="admin-form-row"><label>Price (PKR)<input type="number" min="0" required value={form.price_pkr} onChange={e => setForm({...form,price_pkr:e.target.value})} /></label><label>Compare price<input type="number" min="0" value={form.compare_at_price_pkr} onChange={e => setForm({...form,compare_at_price_pkr:e.target.value})} /></label></div>
-            <div className="admin-form-row"><label>Category<input value={form.category} onChange={e => setForm({...form,category:e.target.value})} /></label><label>Stock<input type="number" min="0" value={form.stock} onChange={e => setForm({...form,stock:e.target.value})} /></label></div>
-            <label>Material<input value={form.material} onChange={e => setForm({...form,material:e.target.value})} /></label>
+            <div className="admin-form-row"><label>Category<input value={form.category} onChange={e => setForm({...form,category:e.target.value})} /></label><fieldset className="admin-stock-choice"><legend>Availability</legend><label><input type="radio" name="product-availability" checked={form.in_stock} onChange={() => setForm({...form,in_stock:true})} /> In Stock</label><label><input type="radio" name="product-availability" checked={!form.in_stock} onChange={() => setForm({...form,in_stock:false})} /> Out of Stock</label></fieldset></div>
             <label>Sizes (comma separated)<input value={form.sizes} onChange={e => setForm({...form,sizes:e.target.value})} /></label>
             <label>Colours (comma separated)<input value={form.colors} onChange={e => setForm({...form,colors:e.target.value})} /></label>
             <div className="admin-image-manager">
