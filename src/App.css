@@ -2435,3 +2435,26 @@ body.has-cursor-glow .cursor-glow.is-hovering { width:18px; height:18px; backgro
 .product-carousel-frame>div>img{display:block;width:100%;height:100%;object-fit:cover}
 .product-carousel-arrow{transition:background .25s ease,box-shadow .25s ease}
 .product-carousel-arrow:hover{background:#fff;box-shadow:0 5px 22px rgba(0,0,0,.18)}
+
+
+/* Floating customer support: understated WhatsApp and FAQ assistant controls */
+.floating-whatsapp,.assistant-launcher{position:fixed;z-index:55;bottom:22px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 28px rgba(0,0,0,.16)}
+.floating-whatsapp{left:22px;gap:9px;min-height:48px;padding:0 17px;border-radius:999px;background:#183c2b;color:#fff;font-size:11px;font-weight:700}
+.floating-whatsapp svg{stroke-width:1.8}
+.store-assistant{position:fixed;right:22px;bottom:22px;z-index:56}
+.assistant-launcher{position:static;width:52px;height:52px;border:0;border-radius:50%;background:#183c2b;color:#fff;cursor:pointer}
+.assistant-panel{position:absolute;right:0;bottom:66px;display:flex;flex-direction:column;width:min(360px,calc(100vw - 32px));height:min(500px,calc(100dvh - 120px));overflow:hidden;border:1px solid #e3e8df;border-radius:15px;background:#fbfcf8;box-shadow:0 16px 55px rgba(15,35,22,.2)}
+.assistant-panel>header{display:flex;align-items:center;justify-content:space-between;padding:16px;background:#183c2b;color:#fff}
+.assistant-panel>header div{display:grid;gap:4px}
+.assistant-panel>header strong{font-size:13px}
+.assistant-panel>header small{font-size:9px;color:#c7d5c7}
+.assistant-panel>header button{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff}
+.assistant-messages{display:flex;flex:1;flex-direction:column;gap:10px;overflow:auto;padding:14px}
+.assistant-message{max-width:88%;padding:11px 12px;border-radius:12px;font-size:11px;line-height:1.7;white-space:pre-line}
+.assistant-message.bot{align-self:flex-start;background:#eef1e9;color:#26372a;border-bottom-left-radius:4px}
+.assistant-message.user{align-self:flex-end;background:#183c2b;color:#fff;border-bottom-right-radius:4px}
+.assistant-compose{display:flex;gap:8px;padding:11px;border-top:1px solid #e6e9e2;background:#fff}
+.assistant-compose input{min-width:0;flex:1;border:1px solid #e0e5dc;border-radius:999px;padding:0 13px;font-size:11px;outline:none}
+.assistant-compose button{display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:50%;background:#183c2b;color:#fff}
+.assistant-compose button:disabled{opacity:.45}
+@media(max-width:700px){.floating-whatsapp{left:12px;bottom:14px;width:46px;height:46px;min-height:46px;padding:0}.floating-whatsapp span{display:none}.store-assistant{right:12px;bottom:14px}.assistant-launcher{width:48px;height:48px}}
