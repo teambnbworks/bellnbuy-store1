@@ -2621,3 +2621,21 @@ button.hero-image-frame,button.quality-image{display:block;width:100%;padding:0;
 .product-detail-price-group{display:flex;align-items:center;gap:13px;margin:20px 0}
 .product-detail-price-group .product-detail-price{margin:0}
 .product-detail-price-group del{font-size:15px}
+
+
+/* Distinguish the FAQ assistant from the WhatsApp contact button. */
+.store-assistant .assistant-launcher {
+  background: linear-gradient(145deg, #f5f2e8 0%, #dce8d7 100%);
+  color: #183c2b;
+  border: 1px solid rgba(24, 60, 43, .2);
+  box-shadow: 0 8px 26px rgba(24, 60, 43, .2), inset 0 1px 0 rgba(255, 255, 255, .85);
+  transition: transform .25s ease, box-shadow .25s ease, background .25s ease;
+}
+.store-assistant .assistant-launcher:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 30px rgba(24, 60, 43, .24), inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+.store-assistant .assistant-launcher svg {
+  width: 24px;
+  height: 24px;
+}
