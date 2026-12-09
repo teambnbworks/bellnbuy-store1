@@ -2348,17 +2348,13 @@ body.has-cursor-glow .cursor-glow.is-hovering { width:18px; height:18px; backgro
 }
 @media (hover:none), (pointer:coarse), (max-width:700px) { .cursor-bubble { display:none !important; } }
 
-/* Editorial site images fade between up to five admin-managed slides. */
-.site-image-slideshow { position:absolute; inset:0; width:100%; height:100%; overflow:hidden; }
+/* Preloaded editorial slides crossfade in layered image planes to avoid a blank-frame flash. */
+.site-image-slideshow { position:absolute; inset:0; width:100%; height:100%; overflow:hidden; isolation:isolate; }
 .site-image-slideshow img {
-  display:block; width:100%; height:100%; object-fit:cover;
-  animation:siteImageFade .9s ease both;
+  position:absolute; inset:0; display:block; width:100%; height:100%;
+  object-fit:cover; backface-visibility:hidden;
 }
 .quality-image { position:relative; }
-@keyframes siteImageFade {
-  from { opacity:.25; transform:scale(1.012); }
-  to { opacity:1; transform:scale(1); }
-}
 
 
 /* Slideshow animation selector in Website Editor */
@@ -2395,34 +2391,32 @@ body.has-cursor-glow .cursor-glow.is-hovering { width:18px; height:18px; backgro
   line-height:1.5;
 }
 
-/* Selectable slideshow transitions: each image section stores its own effect. */
+/* Smooth overlapping transitions: the incoming image is revealed while the previous one exits. */
 .site-image-transition { will-change:opacity,transform; }
-.site-image-transition.fade { animation:siteImageFade .9s ease both; }
-.site-image-transition.slide-left { animation:siteImageSlideLeft .75s cubic-bezier(.22,.7,.25,1) both; }
-.site-image-transition.slide-right { animation:siteImageSlideRight .75s cubic-bezier(.22,.7,.25,1) both; }
-.site-image-transition.slide-up { animation:siteImageSlideUp .75s cubic-bezier(.22,.7,.25,1) both; }
-.site-image-transition.zoom-in { animation:siteImageZoomIn 1s cubic-bezier(.2,.65,.25,1) both; }
-.site-image-transition.zoom-out { animation:siteImageZoomOut 1s cubic-bezier(.2,.65,.25,1) both; }
-@keyframes siteImageSlideLeft {
-  from { opacity:.35; transform:translateX(7%) scale(1.015); }
-  to { opacity:1; transform:translateX(0) scale(1); }
-}
-@keyframes siteImageSlideRight {
-  from { opacity:.35; transform:translateX(-7%) scale(1.015); }
-  to { opacity:1; transform:translateX(0) scale(1); }
-}
-@keyframes siteImageSlideUp {
-  from { opacity:.35; transform:translateY(7%) scale(1.015); }
-  to { opacity:1; transform:translateY(0) scale(1); }
-}
-@keyframes siteImageZoomIn {
-  from { opacity:.25; transform:scale(1.12); }
-  to { opacity:1; transform:scale(1); }
-}
-@keyframes siteImageZoomOut {
-  from { opacity:.25; transform:scale(.9); }
-  to { opacity:1; transform:scale(1); }
-}
+.site-image-transition.incoming { z-index:2; }
+.site-image-transition.outgoing { z-index:1; }
+.site-image-transition.incoming.fade { animation:siteFadeIn 1.5s cubic-bezier(.22,.61,.36,1) both; }
+.site-image-transition.outgoing.fade { animation:siteFadeOut 1.5s cubic-bezier(.22,.61,.36,1) both; }
+.site-image-transition.incoming.slide-left { animation:siteSlideInLeft 1.5s cubic-bezier(.22,.61,.36,1) both; }
+.site-image-transition.outgoing.slide-left { animation:siteSlideOutLeft 1.5s cubic-bezier(.22,.61,.36,1) both; }
+.site-image-transition.incoming.slide-right { animation:siteSlideInRight 1.5s cubic-bezier(.22,.61,.36,1) both; }
+.site-image-transition.outgoing.slide-right { animation:siteSlideOutRight 1.5s cubic-bezier(.22,.61,.36,1) both; }
+.site-image-transition.incoming.slide-up { animation:siteSlideInUp 1.5s cubic-bezier(.22,.61,.36,1) both; }
+.site-image-transition.outgoing.slide-up { animation:siteSlideOutUp 1.5s cubic-bezier(.22,.61,.36,1) both; }
+.site-image-transition.incoming.zoom-in { animation:siteZoomIn 1.7s cubic-bezier(.22,.61,.36,1) both; }
+.site-image-transition.outgoing.zoom-in { animation:siteZoomOut 1.7s cubic-bezier(.22,.61,.36,1) both; }
+.site-image-transition.incoming.zoom-out { animation:siteZoomOut 1.7s cubic-bezier(.22,.61,.36,1) both; }
+.site-image-transition.outgoing.zoom-out { animation:siteZoomIn 1.7s cubic-bezier(.22,.61,.36,1) both; }
+@keyframes siteFadeIn { from { opacity:0; } to { opacity:1; } }
+@keyframes siteFadeOut { from { opacity:1; } to { opacity:0; } }
+@keyframes siteSlideInLeft { from { opacity:.35; transform:translateX(5%) scale(1.025); } to { opacity:1; transform:translateX(0) scale(1); } }
+@keyframes siteSlideOutLeft { from { opacity:1; transform:translateX(0) scale(1); } to { opacity:.25; transform:translateX(-4%) scale(1.015); } }
+@keyframes siteSlideInRight { from { opacity:.35; transform:translateX(-5%) scale(1.025); } to { opacity:1; transform:translateX(0) scale(1); } }
+@keyframes siteSlideOutRight { from { opacity:1; transform:translateX(0) scale(1); } to { opacity:.25; transform:translateX(4%) scale(1.015); } }
+@keyframes siteSlideInUp { from { opacity:.35; transform:translateY(5%) scale(1.025); } to { opacity:1; transform:translateY(0) scale(1); } }
+@keyframes siteSlideOutUp { from { opacity:1; transform:translateY(0) scale(1); } to { opacity:.25; transform:translateY(-4%) scale(1.015); } }
+@keyframes siteZoomIn { from { opacity:.35; transform:scale(1.075); } to { opacity:1; transform:scale(1); } }
+@keyframes siteZoomOut { from { opacity:1; transform:scale(1); } to { opacity:.25; transform:scale(.94); } }
 @media (prefers-reduced-motion:reduce) {
   .site-image-transition { animation:none !important; }
 }
