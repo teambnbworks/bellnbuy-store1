@@ -23,3 +23,14 @@
 .site-editor-notice { margin:0; }
 @media(max-width:850px){.site-editor-layout{grid-template-columns:1fr}.site-editor-sections{position:static;display:flex;overflow-x:auto;padding-bottom:4px}.site-editor-sections button{flex:0 0 auto}.site-editor-fields{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.site-editor-fields{grid-template-columns:1fr}.site-editor-field{padding:13px}}
+
+
+/* Five-image non-product slideshow controls */
+.site-editor-image-slots { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.site-editor-image-slot { display:grid; align-content:start; gap:8px; min-width:0; }
+.site-editor-image-slot .site-editor-image-preview { min-height:112px; }
+.site-editor-image-slot .site-editor-image-preview img { height:112px; object-fit:cover; }
+.site-editor-image-slot .site-editor-upload-button { justify-content:center; width:100%; min-height:34px; padding:0 8px; font-size:8px; }
+.site-editor-image-help, .site-editor-image-format { margin:0; color:#7d8878; font-size:9px; line-height:1.65; }
+.site-editor-image-format { color:#9aa294; }
+@media(max-width:560px) { .site-editor-image-slots { grid-template-columns:repeat(2,minmax(0,1fr)); } }
