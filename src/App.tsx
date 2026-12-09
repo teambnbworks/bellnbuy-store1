@@ -183,9 +183,11 @@ export default function App() {
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
   const [deliveryConfirmed, setDeliveryConfirmed] = useState(false);
+  const [checkoutStep, setCheckoutStep] = useState<"details" | "terms">("details");
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [orderConfirmation, setOrderConfirmation] = useState<{ orderNumber: string; total: number } | null>(null);
   const [notificationMessage, setNotificationMessage] = useState("");
-  const [checkoutForm, setCheckoutForm] = useState({ name: "", phone: "", email: "", address: "", city: "", province: "", postalCode: "", note: "" });
+  const [checkoutForm, setCheckoutForm] = useState({ name: "", phone: "", email: "", address: "", city: "", note: "" });
   const [favorites, setFavorites] = useState<string[]>([]);
   const [reviews, setReviews] = useState<Array<{ id: string; customer_name: string; rating: number; review_text: string; created_at: string }>>([]);
   const [reviewForm, setReviewForm] = useState({ orderNumber: "", phone: "", name: "", rating: 5, text: "" });
@@ -468,30 +470,29 @@ export default function App() {
     );
   }
 
-  async function placeOrder(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function placeOrder() {
     setCheckoutError("");
     if (!supabase || !isSupabaseConfigured) { setCheckoutError("Store database connection is not configured yet."); return; }
-    if (!deliveryConfirmed) { setCheckoutError("Please confirm the Rs.200 delivery charge before continuing."); return; }
+    if (!deliveryConfirmed || !termsAccepted) { setCheckoutError("Please accept the delivery charge and Terms & Conditions."); return; }
     if (!cart.length) { setCheckoutError("Your cart is empty."); return; }
     setCheckoutBusy(true);
     try {
-      const { data, error } = await supabase.rpc("place_cod_order", {
+      const { data, error } = await supabase.rpc("place_cod_order_v2", {
         p_customer_name: checkoutForm.name.trim(), p_phone: checkoutForm.phone.trim(),
         p_shipping_address: checkoutForm.address.trim(),
         p_items: cart.map((item) => ({ product_id: item.product.id, quantity: item.quantity, size: item.size, color: item.color })),
         p_email: checkoutForm.email.trim() || null, p_city: checkoutForm.city.trim(),
-        p_province: checkoutForm.province.trim(), p_postal_code: checkoutForm.postalCode.trim() || null,
-        p_customer_note: checkoutForm.note.trim() || null,
+        p_province: "", p_postal_code: null,
+        p_customer_note: checkoutForm.note.trim() || null, p_terms_accepted: true,
       });
       if (error) throw error;
       const order = Array.isArray(data) ? data[0] : data;
-      if (!order?.order_number) throw new Error("Order was not confirmed by the database. Please try again.");
+      if (!order?.order_number) throw new Error("Order request could not be saved. Please try again.");
       setOrderConfirmation({ orderNumber: order.order_number, total: Number(order.total_pkr) });
-      setNotificationMessage("Sending store notification…");
+      setNotificationMessage("Your request is saved. Our team will contact you on WhatsApp for the 50% advance payment confirmation.");
       setCart([]); setCheckoutOpen(false); setCartOpen(false);
       const notification = await supabase.functions.invoke("order-notification", { body: { order_number: order.order_number, phone: checkoutForm.phone.trim() } });
-      setNotificationMessage(notification.error ? "Order saved successfully. Store email notification needs its email provider setup." : "Order saved and store notification sent.");
+      if (notification.error) setNotificationMessage("Order request saved. Our team will contact you on WhatsApp; store email notification needs its provider setup.");
     } catch (err) {
       setCheckoutError(err instanceof Error ? err.message : "Unable to place your order. Please try again.");
     } finally { setCheckoutBusy(false); }
@@ -1295,29 +1296,41 @@ export default function App() {
           <motion.div className="checkout-overlay" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}>
             <motion.section className="checkout-panel" initial={{y:24,opacity:0}} animate={{y:0,opacity:1}} exit={{y:20,opacity:0}}>
               <div className="checkout-heading"><div><span className="eyebrow">BELLnBUY / SECURE COD CHECKOUT</span><h2>Complete your <span>order.</span></h2></div><button type="button" onClick={()=>setCheckoutOpen(false)} aria-label="Close checkout"><X /></button></div>
-              <form onSubmit={placeOrder} className="checkout-form">
+              {checkoutStep === "details" ? <form onSubmit={event=>{event.preventDefault();setCheckoutError("");if(!deliveryConfirmed){setCheckoutError("Please confirm the Rs.200 delivery charge before continuing.");return;}setCheckoutStep("terms");}} className="checkout-form">
                 <div className="checkout-fields">
                   <label>Full name<input required minLength={2} maxLength={100} value={checkoutForm.name} onChange={e=>setCheckoutForm({...checkoutForm,name:e.target.value})} /></label>
-                  <label>Phone number<input required type="tel" minLength={10} maxLength={18} placeholder="03XXXXXXXXX" value={checkoutForm.phone} onChange={e=>setCheckoutForm({...checkoutForm,phone:e.target.value})} /></label>
+                  <label>WhatsApp number (required)<input required type="tel" minLength={10} maxLength={18} placeholder="03XXXXXXXXX" value={checkoutForm.phone} onChange={e=>setCheckoutForm({...checkoutForm,phone:e.target.value})} /></label>
                   <label>Email (optional)<input type="email" value={checkoutForm.email} onChange={e=>setCheckoutForm({...checkoutForm,email:e.target.value})} /></label>
                   <label>City<input required value={checkoutForm.city} onChange={e=>setCheckoutForm({...checkoutForm,city:e.target.value})} /></label>
-                  <label>Province<input required value={checkoutForm.province} onChange={e=>setCheckoutForm({...checkoutForm,province:e.target.value})} /></label>
-                  <label>Postal code (optional)<input value={checkoutForm.postalCode} onChange={e=>setCheckoutForm({...checkoutForm,postalCode:e.target.value})} /></label>
                   <label className="checkout-address">Complete shipping address<textarea required minLength={8} maxLength={500} value={checkoutForm.address} onChange={e=>setCheckoutForm({...checkoutForm,address:e.target.value})} /></label>
                   <label className="checkout-address">Order note (optional)<textarea value={checkoutForm.note} onChange={e=>setCheckoutForm({...checkoutForm,note:e.target.value})} /></label>
                 </div>
-                <div className="checkout-total"><div><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></div><div><span>Delivery</span><strong>Rs. 200</strong></div><div className="checkout-grand-total"><span>Total COD</span><strong>{formatPrice(subtotal+200)}</strong></div></div>
-                <label className="delivery-confirm"><input type="checkbox" checked={deliveryConfirmed} onChange={e=>setDeliveryConfirmed(e.target.checked)} required /> I understand that Rs.200 delivery charges will be added. Estimated delivery is 3–4 days after order confirmation.</label>
+                <div className="checkout-total"><div><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></div><div><span>Delivery charges</span><strong>Rs. 200</strong></div><div className="checkout-grand-total"><span>Total payable</span><strong>{formatPrice(subtotal+200)}</strong></div></div>
+                <label className="delivery-confirm"><input type="checkbox" checked={deliveryConfirmed} onChange={e=>setDeliveryConfirmed(e.target.checked)} required /> I understand that Rs.200 delivery charges will be added. Estimated delivery is 3–4 days after advance payment and order confirmation.</label>
                 {checkoutError && <p className="checkout-error">{checkoutError}</p>}
                 {!isSupabaseConfigured && <p className="checkout-error">Database key is not configured in the project environment yet.</p>}
-                <button type="submit" className="primary-button checkout-submit" disabled={checkoutBusy || !isSupabaseConfigured}>{checkoutBusy ? "PLACING ORDER…" : "PLACE COD ORDER"} <ArrowRight size={17}/></button>
-              </form>
+                <button type="submit" className="primary-button checkout-submit" disabled={checkoutBusy || !isSupabaseConfigured}>DONE — REVIEW TERMS <ArrowRight size={17}/></button>
+              </form> : <div className="checkout-terms-step">
+                <span className="eyebrow">BELLnBUY / ORDER TERMS</span>
+                <h3>Terms &amp; Conditions</h3>
+                <ul>
+                  <li>Order submit hone ke baad BELLnBUY team aapke diye gaye WhatsApp number par order number aur order details ke sath confirmation message bhejegi.</li>
+                  <li>Order confirm karne ke liye total payable amount ka <strong>50% advance payment</strong> zaroori hai. Ye 50% amount product subtotal aur Rs.200 delivery charges mila kar calculate hoga.</li>
+                  <li>Payment details team WhatsApp par share karegi. Advance receive aur verify hone ke baad hi order confirmed samjha jayega.</li>
+                  <li>Delivery charges fixed <strong>Rs.200</strong> hain aur total payable amount mein add honge.</li>
+                  <li>Estimated delivery order confirmation ke baad <strong>3–4 working days</strong> hai.</li>
+                </ul>
+                <div className="checkout-total"><div><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></div><div><span>Delivery charges</span><strong>Rs. 200</strong></div><div className="checkout-grand-total"><span>Total payable</span><strong>{formatPrice(subtotal+200)}</strong></div><div><span>50% advance required</span><strong>{formatPrice(Math.ceil((subtotal+200)/2))}</strong></div></div>
+                <label className="delivery-confirm"><input type="checkbox" checked={termsAccepted} onChange={e=>setTermsAccepted(e.target.checked)} /> I have read and agree to the Terms &amp; Conditions.</label>
+                {checkoutError && <p className="checkout-error">{checkoutError}</p>}
+                <div className="checkout-terms-actions"><button type="button" className="text-button" onClick={()=>setCheckoutStep("details")}>BACK TO DETAILS</button><button type="button" className="primary-button checkout-submit" disabled={checkoutBusy || !termsAccepted || !isSupabaseConfigured} onClick={()=>void placeOrder()}>{checkoutBusy ? "SAVING ORDER…" : "ACCEPT & PLACE ORDER"} <ArrowRight size={17}/></button></div>
+              </div>}
             </motion.section>
           </motion.div>
         )}
         {orderConfirmation && (
           <motion.div className="checkout-overlay" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}>
-            <section className="order-success-panel"><div className="order-success-icon"><Check size={30}/></div><span className="eyebrow">BELLnBUY / ORDER CONFIRMED</span><h2>Thank you for <span>your order.</span></h2><p>Your Cash on Delivery order has been saved successfully.</p><div className="order-number-box"><small>YOUR ORDER NUMBER</small><strong>{orderConfirmation.orderNumber}</strong></div><div className="order-success-total"><span>Total payable on delivery</span><strong>{formatPrice(orderConfirmation.total)}</strong></div><p className="order-delivery-copy">Our team will contact you for confirmation. Estimated delivery: 3–4 days.</p><p className="notification-status">{notificationMessage}</p><button className="primary-button" onClick={()=>{setOrderConfirmation(null);setNotificationMessage("");navigate("/home");}}>CONTINUE SHOPPING <ArrowRight size={16}/></button></section>
+            <section className="order-success-panel"><div className="order-success-icon"><Check size={30}/></div><span className="eyebrow">BELLnBUY / ORDER REQUEST RECEIVED</span><h2>Thank you for <span>your request.</span></h2><p>Your order request has been saved. It is not confirmed until our team verifies your 50% advance payment.</p><div className="order-number-box"><small>YOUR ORDER NUMBER</small><strong>{orderConfirmation.orderNumber}</strong></div><div className="order-success-total"><span>Total payable (including Rs.200 delivery)</span><strong>{formatPrice(orderConfirmation.total)}</strong></div><p className="order-delivery-copy">Our team will WhatsApp you the order number and details. Pay the 50% advance shared by the team; delivery is expected 3–4 working days after confirmation.</p><p className="notification-status">{notificationMessage}</p><button className="primary-button" onClick={()=>{setOrderConfirmation(null);setNotificationMessage("");navigate("/home");}}>CONTINUE SHOPPING <ArrowRight size={16}/></button></section>
           </motion.div>
         )}
       </AnimatePresence>
