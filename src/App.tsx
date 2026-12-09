@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowDown,
+  Bot,
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
@@ -1353,7 +1354,7 @@ export default function App() {
               <button type="submit" aria-label="Send" disabled={!assistantInput.trim()}><Send size={17}/></button>
             </form>
           </motion.section>}</AnimatePresence>
-          <button type="button" className="assistant-launcher" onClick={()=>setAssistantOpen(v=>!v)} aria-label="Open BELLnBUY assistant"><MessageCircle size={22}/></button>
+          <button type="button" className="assistant-launcher" onClick={()=>setAssistantOpen(v=>!v)} aria-label="Open BELLnBUY assistant"><Bot size={23} strokeWidth={1.8}/></button>
         </div>
       </>}
       {adminOpen && <AdminDashboard onClose={()=>setAdminOpen(false)} />}
