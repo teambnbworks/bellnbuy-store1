@@ -27,6 +27,7 @@ type Product = {
   name: string;
   category: string;
   price: number;
+  compareAtPrice?: number;
   image: string;
   images?: string[];
   badge?: string;
@@ -233,7 +234,7 @@ export default function App() {
       if (!active || error || !data?.length) return;
       const mapped: Product[] = data.map((row: any) => ({
         id: String(row.id), name: row.name, category: row.category || "Oversized Tees",
-        price: Number(row.price), image: Array.isArray(row.images) && row.images[0] ? row.images[0] : "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=1200",
+        price: Number(row.price), compareAtPrice: Number(row.compare_at_price) > Number(row.price) ? Number(row.compare_at_price) : undefined, image: Array.isArray(row.images) && row.images[0] ? row.images[0] : "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=1200",
         images: Array.isArray(row.images) && row.images.length ? row.images : undefined,
         badge: row.is_new_arrival ? "NEW ARRIVAL" : undefined,
         color: Array.isArray(row.colors) && row.colors[0] ? row.colors[0] : "Black",
@@ -589,7 +590,7 @@ export default function App() {
             <h3>{product.name}</h3>
             <p>{product.color} / PREMIUM COTTON</p>
           </div>
-          <strong>{formatPrice(product.price)}</strong>
+          <div className="product-price-display"><strong>{formatPrice(product.price)}</strong>{product.compareAtPrice && <del>{formatPrice(product.compareAtPrice)}</del>}</div>
         </div>
       </motion.article>
     );
@@ -1047,7 +1048,7 @@ export default function App() {
           <div className="product-detail-info">
             <span className="eyebrow">{product.category.toUpperCase()}</span>
             <h1>{product.name}</h1>
-            <strong className="product-detail-price">{formatPrice(product.price)}</strong>
+            <div className="product-detail-price-group"><strong className="product-detail-price">{formatPrice(product.price)}</strong>{product.compareAtPrice && <del>{formatPrice(product.compareAtPrice)}</del>}</div>
             <p className="product-detail-description">{product.description}</p>
             <div className="product-detail-meta">
               <span><Check size={16} /> PREMIUM COTTON</span>
