@@ -2612,3 +2612,12 @@ button.hero-image-frame,button.quality-image{display:block;width:100%;padding:0;
 .checkout-terms-actions{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .checkout-terms-actions .checkout-submit{margin:0}
 @media(max-width:560px){.checkout-terms-actions{display:grid;grid-template-columns:1fr}.checkout-terms-actions .checkout-submit{width:100%}}
+
+
+/* Sale price presentation */
+.product-price-display{display:flex;align-items:center;justify-content:flex-end;gap:9px;white-space:nowrap}
+.product-price-display strong{font-size:12px;font-weight:800;color:#20251f}
+.product-price-display del,.product-detail-price-group del{color:#92988e;font-size:11px;font-weight:500;text-decoration:line-through;text-decoration-thickness:1px}
+.product-detail-price-group{display:flex;align-items:center;gap:13px;margin:20px 0}
+.product-detail-price-group .product-detail-price{margin:0}
+.product-detail-price-group del{font-size:15px}
