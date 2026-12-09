@@ -147,7 +147,7 @@ function SiteImageSlideshow({ value, alt, animation = "fade" }: { value: string;
       setPreviousIndex(current);
       setActiveIndex(next);
       if (transitionTimer !== undefined) window.clearTimeout(transitionTimer);
-      transitionTimer = window.setTimeout(() => setPreviousIndex(null), 1500);
+      transitionTimer = window.setTimeout(() => setPreviousIndex(null), 2200);
     }, 6200);
     return () => {
       window.clearInterval(timer);
