@@ -2476,3 +2476,16 @@ body.has-cursor-glow .cursor-glow.is-hovering { width:18px; height:18px; backgro
 .site-image-transition.incoming.zoom-in,.site-image-transition.outgoing.zoom-in,
 .site-image-transition.incoming.zoom-out,.site-image-transition.outgoing.zoom-out{animation-duration:2.3s}
 @media(max-width:700px){.editorial-feature{grid-template-columns:1fr}.editorial-feature-image{min-height:480px}.editorial-feature-copy{padding:55px 7%}}
+
+
+/* Consistent spacing and click-to-product behaviour for every homepage image story */
+.editorial-feature{margin-top:clamp(64px,8vw,112px)}
+.shoppable-image{cursor:pointer;text-align:left}
+button.hero-image-frame,button.quality-image{display:block;width:100%;padding:0;border:0;color:inherit;font:inherit}
+.shoppable-image .site-image-slideshow{position:absolute;inset:0}
+.hero-image-frame.shoppable-image{isolation:isolate}
+.quality-image.shoppable-image{position:relative}
+.shoppable-image-hint{position:absolute;right:22px;bottom:22px;z-index:5;display:flex;align-items:center;gap:8px;padding:11px 14px;background:rgba(248,248,243,.94);color:#183c2b;font-size:9px;font-weight:800;letter-spacing:.1em;opacity:0;transform:translateY(5px);transition:opacity .3s ease,transform .3s ease}
+.shoppable-image:hover .shoppable-image-hint,.shoppable-image:focus-visible .shoppable-image-hint{opacity:1;transform:translateY(0)}
+.shoppable-image:focus-visible{outline:2px solid #183c2b;outline-offset:4px}
+@media(max-width:700px){.editorial-feature{margin-top:52px}.shoppable-image-hint{opacity:1;transform:none;right:12px;bottom:12px;padding:9px 11px;font-size:8px}}
