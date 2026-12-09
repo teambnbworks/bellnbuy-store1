@@ -490,7 +490,7 @@ export default function App() {
       if (!order?.order_number) throw new Error("Order request could not be saved. Please try again.");
       setOrderConfirmation({ orderNumber: order.order_number, total: Number(order.total_pkr) });
       setNotificationMessage("Your request is saved. Our team will contact you on WhatsApp for the 50% advance payment confirmation.");
-      setCart([]); setCheckoutOpen(false); setCartOpen(false);
+      setCart([]); setCheckoutOpen(false); setCartOpen(false); setCheckoutStep("details"); setTermsAccepted(false); setDeliveryConfirmed(false);
       const notification = await supabase.functions.invoke("order-notification", { body: { order_number: order.order_number, phone: checkoutForm.phone.trim() } });
       if (notification.error) setNotificationMessage("Order request saved. Our team will contact you on WhatsApp; store email notification needs its provider setup.");
     } catch (err) {
@@ -1295,7 +1295,7 @@ export default function App() {
         {checkoutOpen && (
           <motion.div className="checkout-overlay" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}>
             <motion.section className="checkout-panel" initial={{y:24,opacity:0}} animate={{y:0,opacity:1}} exit={{y:20,opacity:0}}>
-              <div className="checkout-heading"><div><span className="eyebrow">BELLnBUY / SECURE COD CHECKOUT</span><h2>Complete your <span>order.</span></h2></div><button type="button" onClick={()=>setCheckoutOpen(false)} aria-label="Close checkout"><X /></button></div>
+              <div className="checkout-heading"><div><span className="eyebrow">BELLnBUY / SECURE COD CHECKOUT</span><h2>Complete your <span>order.</span></h2></div><button type="button" onClick={()=>{setCheckoutOpen(false);setCheckoutStep("details");setTermsAccepted(false);setCheckoutError("");}} aria-label="Close checkout"><X /></button></div>
               {checkoutStep === "details" ? <form onSubmit={event=>{event.preventDefault();setCheckoutError("");if(!deliveryConfirmed){setCheckoutError("Please confirm the Rs.200 delivery charge before continuing.");return;}setCheckoutStep("terms");}} className="checkout-form">
                 <div className="checkout-fields">
                   <label>Full name<input required minLength={2} maxLength={100} value={checkoutForm.name} onChange={e=>setCheckoutForm({...checkoutForm,name:e.target.value})} /></label>
