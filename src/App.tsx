@@ -1029,7 +1029,7 @@ export default function App() {
                   : (index - 1 + (product.images?.length ?? 1)) % (product.images?.length ?? 1));
                 galleryTouchStart.current = null;
               }}>
-              <AnimatePresence mode="wait" initial={false}><motion.img key={selectedGalleryIndex} src={(product.images?.[selectedGalleryIndex] ?? product.image)} alt={product.name + " image " + (selectedGalleryIndex + 1)} initial={{opacity:0,x:18,scale:1.015}} animate={{opacity:1,x:0,scale:1}} exit={{opacity:0,x:-12,scale:.995}} transition={{duration:.42,ease:[.22,.61,.36,1]}} /></AnimatePresence>
+              <AnimatePresence mode="sync" initial={false}><motion.img key={selectedGalleryIndex} src={(product.images?.[selectedGalleryIndex] ?? product.image)} alt={product.name + " image " + (selectedGalleryIndex + 1)} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:.2,ease:"easeOut"}} /></AnimatePresence>
               {product.badge && <span className="product-badge">{product.badge}</span>}
               {(product.images?.length ?? 0) > 1 && <>
                 <button type="button" className="product-carousel-arrow previous" aria-label="Previous image" onClick={() => setSelectedGalleryIndex(index => (index - 1 + (product.images?.length ?? 1)) % (product.images?.length ?? 1))}>‹</button>
@@ -1099,11 +1099,7 @@ export default function App() {
             >
               {(product.stock ?? 1) < 1 ? "OUT OF STOCK" : "ADD TO BAG"} <ShoppingBag size={17} />
             </button>
-            <div className="product-delivery-note">
-              <span><Check size={16} /> CASH ON DELIVERY AVAILABLE</span>
-              <span>Rs.200 delivery charges · Estimated 3–4 days after confirmation.</span>
-            </div>
-          </div>
+           </div>
         </section>
 
         <section className="product-reviews">
@@ -1172,14 +1168,14 @@ export default function App() {
       <div className="cursor-glow" ref={cursorRef} aria-hidden="true"><span className="cursor-core" /></div>
       {renderHeader()}
 
-      <AnimatePresence mode="wait">
+      <AnimatePresence mode="sync">
         <motion.div
           key={route.page === "product" ? `product-${route.productId}` : route.page}
           className="page-transition"
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.28 }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
         >
           {route.page === "home" && renderHomePage()}
           {route.page === "collections" && renderCollectionsPage()}
