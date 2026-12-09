@@ -15,6 +15,9 @@ type AdminOrder = {
   delivery_address: string; delivery_area?: string | null; delivery_city: string; delivery_province: string;
   subtotal: number; delivery_fee: number; total_amount: number; payment_method?: string | null;
   customer_note?: string | null; status: string; created_at: string;
+  terms_accepted: boolean; terms_accepted_at?: string | null;
+  whatsapp_confirmation_sent_at?: string | null; advance_payment_received: boolean;
+  advance_payment_amount: number; advance_payment_received_at?: string | null; order_closed_at?: string | null;
 };
 type AdminOrderItem = {
   id: string; order_id: string; product_name: string; size: string; color: string;
@@ -45,7 +48,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<"products" | "upload" | "orders" | "reviews" | "website">("products");
   const [productSearch, setProductSearch] = useState("");
-  const [orderFilter, setOrderFilter] = useState<"all" | "new" | "confirmed" | "processing" | "shipped" | "delivered" | "cancelled">("all");
+  const [orderFilter, setOrderFilter] = useState<"all" | "new" | "confirmed" | "processing" | "shipped" | "delivered" | "closed" | "cancelled">("all");
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [orderItems, setOrderItems] = useState<AdminOrderItem[]>([]);
@@ -189,11 +192,40 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
     if (error) setMessage(error.message); else await loadDashboard();
   }
 
-  async function changeOrderStatus(id: string, status: string) {
+  async function changeOrderStatus(order: AdminOrder, status: string) {
     if (!supabase) return;
-    const { error } = await supabase.from("orders").update({ status, updated_at: new Date().toISOString() }).eq("id", id);
+    if (status === "confirmed" && !order.advance_payment_received) { setMessage("Advance payment receive aur verify karne ke baad hi order confirm karein."); return; }
+    if (status === "delivered" && !order.advance_payment_received) { setMessage("Advance payment verify kiye baghair order delivered mark nahi ho sakta."); return; }
+    const { error } = await supabase.from("orders").update({ status, updated_at: new Date().toISOString() }).eq("id", order.id);
     if (error) { setMessage(error.message); return; }
     setMessage("Order status updated successfully.");
+    await loadDashboard();
+  }
+
+  async function markWhatsAppSent(order: AdminOrder) {
+    if (!supabase) return;
+    const { error } = await supabase.from("orders").update({ whatsapp_confirmation_sent_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", order.id);
+    if (error) { setMessage(error.message); return; }
+    setMessage("WhatsApp confirmation marked as sent.");
+    await loadDashboard();
+  }
+
+  async function markAdvanceReceived(order: AdminOrder) {
+    if (!supabase) return;
+    if (!order.whatsapp_confirmation_sent_at) { setMessage("Pehle WhatsApp confirmation send karein."); return; }
+    const amount = Math.ceil(Number(order.total_amount) / 2);
+    const { error } = await supabase.from("orders").update({ advance_payment_received: true, advance_payment_amount: amount, advance_payment_received_at: new Date().toISOString(), status: "confirmed", updated_at: new Date().toISOString() }).eq("id", order.id);
+    if (error) { setMessage(error.message); return; }
+    setMessage("50% advance marked received. Order confirmed.");
+    await loadDashboard();
+  }
+
+  async function closeOrder(order: AdminOrder) {
+    if (!supabase) return;
+    if (order.status !== "delivered" || !order.advance_payment_received) { setMessage("Order close karne se pehle advance verify aur delivery complete karein."); return; }
+    const { error } = await supabase.from("orders").update({ order_closed_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", order.id);
+    if (error) { setMessage(error.message); return; }
+    setMessage("Order closed. Sales total updated.");
     await loadDashboard();
   }
 
@@ -312,22 +344,25 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
             <article><span>PENDING / PROCESSING</span><strong>{orders.filter(o => o.status === "processing").length}</strong><small>Being prepared</small></article>
             <article><span>SHIPPED</span><strong>{orders.filter(o => o.status === "shipped").length}</strong><small>On the way</small></article>
             <article><span>DONE / DELIVERED</span><strong>{orders.filter(o => o.status === "delivered").length}</strong><small>Completed orders</small></article>
-            <article className="admin-order-value-card"><span>TOTAL ORDER VALUE</span><strong>Rs. {orders.reduce((sum,o) => sum + Number(o.total_amount || 0),0).toLocaleString("en-PK")}</strong><small>Value of all listed orders</small></article>
+            <article className="admin-order-value-card"><span>CLOSED SALES</span><strong>Rs. {orders.filter(o => Boolean(o.order_closed_at)).reduce((sum,o) => sum + Number(o.total_amount || 0),0).toLocaleString("en-PK")}</strong><small>Only delivered and closed orders</small></article>
+            <article><span>ADVANCE RECEIVED</span><strong>{orders.filter(o => o.advance_payment_received).length}</strong><small>50% payment verified</small></article>
           </div>
           <div className="admin-order-filters" aria-label="Filter orders by status">
-            {[{key:"all",label:"All orders"},{key:"new",label:"New"},{key:"confirmed",label:"Confirmed"},{key:"processing",label:"Pending"},{key:"shipped",label:"Shipped"},{key:"delivered",label:"Done"},{key:"cancelled",label:"Cancelled"}].map(filter => <button key={filter.key} className={orderFilter === filter.key ? "active" : ""} onClick={() => setOrderFilter(filter.key as typeof orderFilter)}>{filter.label}<span>{filter.key === "all" ? orders.length : orders.filter(o => o.status === filter.key).length}</span></button>)}
+            {[{key:"all",label:"All orders"},{key:"new",label:"New"},{key:"confirmed",label:"Confirmed"},{key:"processing",label:"Processing"},{key:"shipped",label:"Shipped"},{key:"delivered",label:"Delivered"},{key:"closed",label:"Closed"},{key:"cancelled",label:"Cancelled"}].map(filter => <button key={filter.key} className={orderFilter === filter.key ? "active" : ""} onClick={() => setOrderFilter(filter.key as typeof orderFilter)}>{filter.label}<span>{filter.key === "all" ? orders.length : filter.key === "closed" ? orders.filter(o => Boolean(o.order_closed_at)).length : orders.filter(o => o.status === filter.key).length}</span></button>)}
           </div>
           <div className="admin-order-list admin-order-list-board">
-            <div className="admin-order-list-heading"><h3>{({all:"All orders",new:"New orders",confirmed:"Confirmed orders",processing:"Pending / processing orders",shipped:"Shipped orders",delivered:"Completed orders",cancelled:"Cancelled orders"} as Record<string,string>)[orderFilter]}</h3><span>{orders.filter(order => orderFilter === "all" || order.status === orderFilter).length} orders</span></div>
-            {orders.filter(order => orderFilter === "all" || order.status === orderFilter).length === 0 && <p className="admin-empty-state">No orders in this section yet.</p>}
-            {orders.filter(order => orderFilter === "all" || order.status === orderFilter).map(order => {
+            <div className="admin-order-list-heading"><h3>{({all:"All orders",new:"New orders",confirmed:"Confirmed orders",processing:"Processing orders",shipped:"Shipped orders",delivered:"Delivered orders",closed:"Closed orders",cancelled:"Cancelled orders"} as Record<string,string>)[orderFilter]}</h3><span>{orders.filter(order => orderFilter === "all" || (orderFilter === "closed" ? Boolean(order.order_closed_at) : order.status === orderFilter)).length} orders</span></div>
+            {orders.filter(order => orderFilter === "all" || (orderFilter === "closed" ? Boolean(order.order_closed_at) : order.status === orderFilter)).length === 0 && <p className="admin-empty-state">No orders in this section yet.</p>}
+            {orders.filter(order => orderFilter === "all" || (orderFilter === "closed" ? Boolean(order.order_closed_at) : order.status === orderFilter)).map(order => {
               const items = orderItems.filter(item => item.order_id === order.id);
               const statusLabel = ({new:"NEW",confirmed:"CONFIRMED",processing:"PENDING",shipped:"SHIPPED",delivered:"DONE",cancelled:"CANCELLED"} as Record<string,string>)[order.status] ?? order.status.toUpperCase();
               return <article className="admin-order-card admin-order-card-detailed" key={order.id}>
                 <div className="admin-order-main">
                   <div className="admin-order-heading"><strong>{order.order_number}</strong><span className={`admin-order-status status-${order.status}`}>{statusLabel}</span><span className="admin-order-date">{new Date(order.created_at).toLocaleString()}</span></div>
                   <div className="admin-order-customer"><strong>{order.customer_name}</strong><span>{order.customer_phone}</span>{order.customer_email && <span>{order.customer_email}</span>}</div>
-                  <span>{[order.delivery_address, order.delivery_area, order.delivery_city, order.delivery_province].filter(Boolean).join(", ")}</span>
+                  <span>{[order.delivery_address, order.delivery_area, order.delivery_city].filter(Boolean).join(", ")}</span>
+                  <span className="admin-order-terms">Terms accepted: {order.terms_accepted ? "YES" : "NO"}{order.terms_accepted_at ? " · " + new Date(order.terms_accepted_at).toLocaleString() : ""}</span>
+                  <div className="admin-payment-tracking"><span>WhatsApp confirmation: <strong>{order.whatsapp_confirmation_sent_at ? "SENT" : "NOT SENT"}</strong></span><span>50% advance: <strong>{order.advance_payment_received ? "RECEIVED · Rs. " + Number(order.advance_payment_amount).toLocaleString("en-PK") : "PENDING · Rs. " + Math.ceil(Number(order.total_amount)/2).toLocaleString("en-PK")}</strong></span><span>Order closure: <strong>{order.order_closed_at ? "CLOSED" : "OPEN"}</strong></span></div>
                   {order.customer_note && <span className="admin-order-note">Note: {order.customer_note}</span>}
                   <div className="admin-order-items"><strong>Ordered products ({items.length})</strong>{items.length === 0 ? <span>Product details not found for this order.</span> : items.map(item => <div className="admin-order-item" key={item.id}>
                     <div><strong>{item.product_name}</strong><span>Size: {item.size} · Colour: {item.color} · Qty: {item.quantity}</span></div>
@@ -336,7 +371,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
                   <div className="admin-order-totals"><span>Subtotal: Rs. {Number(order.subtotal).toLocaleString("en-PK")}</span><span>Delivery: Rs. {Number(order.delivery_fee).toLocaleString("en-PK")}</span><strong>Total: Rs. {Number(order.total_amount).toLocaleString("en-PK")}</strong></div>
                   <span>Payment: {order.payment_method || "COD"}</span>
                 </div>
-                <div className="admin-order-actions"><strong>Rs. {Number(order.total_amount).toLocaleString("en-PK")}</strong><label>UPDATE STATUS<select aria-label={`Status for ${order.order_number}`} value={order.status} onChange={e => void changeOrderStatus(order.id,e.target.value)}>{["new","confirmed","processing","shipped","delivered","cancelled"].map(status => <option key={status} value={status}>{status === "new" ? "NEW ORDER" : status === "processing" ? "PENDING / PROCESSING" : status === "delivered" ? "DONE / DELIVERED" : status.toUpperCase()}</option>)}</select></label></div>
+                <div className="admin-order-actions"><strong>Rs. {Number(order.total_amount).toLocaleString("en-PK")}</strong><a className="admin-whatsapp-action" href={`https://wa.me/${order.customer_phone.replace(/\\D/g,"")}?text=${encodeURIComponent("Assalam-o-alaikum " + order.customer_name + ", BELLnBUY order " + order.order_number + " received. Total including Rs.200 delivery: Rs. " + Number(order.total_amount).toLocaleString("en-PK") + ". To confirm, please pay 50% advance: Rs. " + Math.ceil(Number(order.total_amount)/2).toLocaleString("en-PK") + ". Our team will share payment details here.")}`} target="_blank" rel="noreferrer">OPEN WHATSAPP</a><button className="admin-order-action-button" disabled={Boolean(order.whatsapp_confirmation_sent_at)} onClick={() => void markWhatsAppSent(order)}>{order.whatsapp_confirmation_sent_at ? "WHATSAPP SENT ✓" : "MARK WHATSAPP SENT"}</button><button className="admin-order-action-button" disabled={order.advance_payment_received || !order.whatsapp_confirmation_sent_at} onClick={() => void markAdvanceReceived(order)}>{order.advance_payment_received ? "ADVANCE RECEIVED ✓" : "MARK 50% ADVANCE RECEIVED"}</button><label>UPDATE STATUS<select aria-label={`Status for ${order.order_number}`} value={order.status} onChange={e => void changeOrderStatus(order,e.target.value)}>{["new","confirmed","processing","shipped","delivered","cancelled"].map(status => <option key={status} value={status} disabled={(status === "confirmed" || status === "delivered") && !order.advance_payment_received}>{status === "new" ? "NEW ORDER" : status === "processing" ? "PROCESSING" : status === "delivered" ? "DELIVERED" : status.toUpperCase()}</option>)}</select></label><button className="admin-order-action-button admin-close-order" disabled={Boolean(order.order_closed_at) || order.status !== "delivered" || !order.advance_payment_received} onClick={() => void closeOrder(order)}>{order.order_closed_at ? "ORDER CLOSED ✓" : "CLOSE ORDER"}</button></div>
               </article>;
             })}
           </div>
