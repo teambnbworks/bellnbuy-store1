@@ -2602,3 +2602,13 @@ button.hero-image-frame,button.quality-image{display:block;width:100%;padding:0;
   .editorial-feature-copy{padding:58px 7%}
   .editorial-feature-copy h2{font-size:clamp(40px,10vw,60px)}
 }
+
+
+.checkout-terms-step{display:grid;gap:18px;padding:8px 0}
+.checkout-terms-step h3{margin:0;color:#20251f;font-size:clamp(25px,4vw,34px);letter-spacing:-.05em}
+.checkout-terms-step ul{display:grid;gap:13px;margin:0;padding:18px 22px 18px 38px;border:1px solid #e0e6dc;border-radius:14px;background:#fff;color:#5e6a5c;font-size:12px;line-height:1.85}
+.checkout-terms-step li::marker{color:#183c2b}
+.checkout-terms-step li strong{color:#183c2b}
+.checkout-terms-actions{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.checkout-terms-actions .checkout-submit{margin:0}
+@media(max-width:560px){.checkout-terms-actions{display:grid;grid-template-columns:1fr}.checkout-terms-actions .checkout-submit{width:100%}}
