@@ -190,6 +190,9 @@ export default function App() {
   const [reviews, setReviews] = useState<Array<{ id: string; customer_name: string; rating: number; review_text: string; created_at: string }>>([]);
   const [reviewForm, setReviewForm] = useState({ orderNumber: "", phone: "", name: "", rating: 5, text: "" });
   const [reviewMessage, setReviewMessage] = useState("");
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [assistantInput, setAssistantInput] = useState("");
+  const [assistantMessages, setAssistantMessages] = useState<Array<{role:"bot"|"user";text:string}>>([{role:"bot",text:"Assalam-o-alaikum! I’m the BELLnBUY assistant. Ask about products, prices, sizes, COD or orders. / Products, prices, sizes aur orders ke bare mein pooch sakte hain."}]);
 
   const [introVisible, setIntroVisible] = useState(false);
   const [selectedSize, setSelectedSize] = useState("L");
@@ -512,6 +515,25 @@ export default function App() {
     supabase.from("reviews").select("id,customer_name,rating,review_text,created_at").eq("product_id", selectedProduct.id).eq("is_approved", true).order("created_at", { ascending: false }).then(({ data }) => { if (active) setReviews(data ?? []); });
     return () => { active = false; };
   }, [selectedProduct?.id]);
+
+  function answerAssistant(question: string) {
+    const q = question.toLowerCase();
+    if (/price|cost|rate|kitne|qeemat/.test(q)) return "Current prices Shop section mein listed hain. / Please check the Shop section for current prices.";
+    if (/size|sizing|fit/.test(q)) return "Available sizes product page par show hotay hain. Fit relaxed oversized hai. / Available sizes are shown on each product page; the fit is relaxed oversized.";
+    if (/delivery|shipping|deliver|charges/.test(q)) return "Delivery charges Rs.200 hain. Apne area ki availability aur timing WhatsApp par confirm karein. / Delivery charges are Rs.200; please confirm area availability and timing on WhatsApp.";
+    if (/cod|cash on delivery|payment|pay/.test(q)) return "Cash on Delivery available hai. Website checkout se order place karein. / Cash on Delivery is available through website checkout.";
+    if (/order|track|confirmation|cancel/.test(q)) return "Order place karne ke baad team confirmation ke liye contact karti hai. Existing order ke liye WhatsApp par order number bhejein. / Our team contacts you after an order; send your order number on WhatsApp for help.";
+    if (/return|exchange|refund/.test(q)) return "Return ya exchange ke liye WhatsApp par team se rabta karein. / Please contact our team on WhatsApp for return or exchange queries.";
+    if (/product|collection|available|stock|tee|shirt/.test(q)) return "Collections section mein tamam active products dekhein. Kisi product par click karke photos, price aur sizes check karein. / Browse active products in Collections.";
+    if (/hello|hi|salam|assalam|hey/.test(q)) return "Wa-alaikum-assalam! Aapko kis cheez mein help chahiye? / How can I help today?";
+    return "Main products, prices, sizes, COD, Rs.200 delivery aur order guidance mein help kar sakta hoon. / I can help with products, prices, sizes, COD, delivery and orders. For other questions, use WhatsApp Help.";
+  }
+  function sendAssistantMessage() {
+    const question = assistantInput.trim();
+    if (!question) return;
+    setAssistantMessages(current => [...current, {role:"user",text:question}, {role:"bot",text:answerAssistant(question)}]);
+    setAssistantInput("");
+  }
 
   function renderProductCard(product: Product, index: number) {
     const favorite = favorites.includes(product.id);
@@ -1283,6 +1305,20 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
+      {!adminOpen && !checkoutOpen && <>
+        <a className="floating-whatsapp" href="https://wa.me/923452758681?text=I%20need%20help%20with%20BELLnBUY." target="_blank" rel="noreferrer" aria-label="WhatsApp Help"><MessageCircle size={22}/><span>WhatsApp Help</span></a>
+        <div className="store-assistant">
+          <AnimatePresence>{assistantOpen && <motion.section className="assistant-panel" initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} exit={{opacity:0,y:12}}>
+            <header><div><strong>BELLnBUY Assistant</strong><small>Product & order help · FAQ support</small></div><button type="button" onClick={()=>setAssistantOpen(false)} aria-label="Close assistant"><X size={18}/></button></header>
+            <div className="assistant-messages" aria-live="polite">{assistantMessages.map((m,i)=><div key={i} className={"assistant-message "+m.role}>{m.text}</div>)}</div>
+            <form className="assistant-compose" onSubmit={event=>{event.preventDefault();sendAssistantMessage();}}>
+              <input value={assistantInput} onChange={event=>setAssistantInput(event.target.value)} placeholder="Ask in English or Roman Urdu…" aria-label="Ask BELLnBUY assistant"/>
+              <button type="submit" aria-label="Send" disabled={!assistantInput.trim()}><Send size={17}/></button>
+            </form>
+          </motion.section>}</AnimatePresence>
+          <button type="button" className="assistant-launcher" onClick={()=>setAssistantOpen(v=>!v)} aria-label="Open BELLnBUY assistant"><MessageCircle size={22}/></button>
+        </div>
+      </>}
       {adminOpen && <AdminDashboard onClose={()=>setAdminOpen(false)} />}
     </div>
   );
