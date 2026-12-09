@@ -231,3 +231,35 @@
 .admin-order-actions label{width:100%}
 .admin-order-actions select{width:100%}
 @media(max-width:780px){.admin-order-actions{max-width:none}.admin-payment-tracking{width:100%}}
+
+
+/* Clear, larger order information and safe sales controls */
+.admin-order-heading{gap:14px}
+.admin-order-heading>strong{font-size:16px}
+.admin-order-date{font-size:12px;color:#697667}
+.admin-order-customer{gap:10px 18px}
+.admin-order-customer>strong{font-size:18px;font-weight:800}
+.admin-order-customer>span{font-size:14px;color:#344638}
+.admin-order-main>span{font-size:14px;line-height:1.65;color:#405044}
+.admin-order-terms{font-size:12px!important}
+.admin-payment-tracking{gap:10px;padding:15px 17px}
+.admin-payment-tracking span{font-size:13px;line-height:1.6}
+.admin-payment-tracking strong{font-size:13px}
+.admin-order-items{gap:12px;padding:17px}
+.admin-order-items>strong{font-size:12px}
+.admin-order-item>div strong{font-size:15px}
+.admin-order-item>div span{font-size:13px;color:#647263}
+.admin-order-item>span{font-size:14px}
+.admin-order-item small{font-size:12px}
+.admin-order-totals{gap:10px 22px}
+.admin-order-totals span{font-size:13px}
+.admin-order-totals strong{font-size:15px}
+.admin-order-note{font-size:13px;line-height:1.6}
+.admin-order-actions>strong{font-size:19px}
+.admin-order-actions .admin-order-action-button,.admin-order-actions .admin-whatsapp-action{font-size:11px;min-height:40px;padding:10px 13px}
+.admin-order-heading-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.admin-reset-sales{min-height:42px;padding:0 16px;border:1px solid #d6a4a4;border-radius:9px;background:#fff7f7;color:#9c3434;font-size:11px;font-weight:800;letter-spacing:.05em;cursor:pointer}
+.admin-reset-sales:hover{background:#9c3434;color:#fff}
+.admin-delete-order{display:flex!important;align-items:center;gap:7px;background:#fff4f3!important;border-color:#e9c7c4!important;color:#a3332d!important}
+.admin-delete-order:hover{background:#a3332d!important;color:#fff!important}
+@media(max-width:780px){.admin-order-heading-actions{width:100%;justify-content:space-between}.admin-order-main>span{font-size:13px}.admin-order-customer>strong{font-size:17px}.admin-order-actions .admin-order-action-button,.admin-order-actions .admin-whatsapp-action{font-size:10px}}
