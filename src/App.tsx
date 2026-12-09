@@ -923,6 +923,21 @@ export default function App() {
           </div>
         </section>
 
+        <section className="editorial-feature">
+          <button type="button" className="editorial-feature-image" onClick={() => { const target = storeProducts.find(item => item.id === siteText("editorial_product_id")); if (target) openProduct(target); else navigate("/collections"); }} aria-label="Explore featured product">
+            <SiteImageSlideshow value={siteText("editorial_image")} alt="BELLnBUY editorial collection" animation={siteText("editorial_image_animation")} />
+            <span className="editorial-image-hint">EXPLORE THE LOOK <ArrowUpRight size={17}/></span>
+          </button>
+          <div className="editorial-feature-copy">
+            <span className="eyebrow">{siteText("editorial_eyebrow")}</span>
+            <h2>{siteText("editorial_title")}</h2>
+            <p>{siteText("editorial_description")}</p>
+            <button type="button" className="primary-button" onClick={() => { const target = storeProducts.find(item => item.id === siteText("editorial_product_id")); if (target) openProduct(target); else navigate("/collections"); }}>
+              {siteText("editorial_button")} <ArrowUpRight size={17}/>
+            </button>
+          </div>
+        </section>
+
         <section className="newsletter section-pad" id="contact">
           <span className="eyebrow">{siteText("newsletter_eyebrow")}</span>
           <h2>{siteText("newsletter_title")}</h2>
