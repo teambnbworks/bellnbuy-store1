@@ -2318,3 +2318,44 @@ section[id], main[id], footer[id] {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+
+/* BELLnBUY refined cursor: compact dark glow with subtle trailing particles */
+.cursor-glow {
+  width:14px; height:14px; opacity:0; background:transparent;
+  filter:none; mix-blend-mode:normal;
+  transition:opacity .18s ease, width .18s ease, height .18s ease;
+}
+body.has-cursor-glow .cursor-glow { opacity:1; }
+.cursor-core {
+  display:block; width:100%; height:100%; border:1px solid rgba(255,255,255,.78);
+  border-radius:50%; background:rgba(18,27,21,.9);
+  box-shadow:0 0 0 4px rgba(24,60,43,.10), 0 0 15px rgba(12,25,16,.28);
+  transition:transform .18s ease, box-shadow .18s ease;
+}
+body.has-cursor-glow .cursor-glow.is-hovering { width:18px; height:18px; background:transparent; }
+.cursor-glow.is-hovering .cursor-core { transform:scale(1.05); box-shadow:0 0 0 5px rgba(24,60,43,.13), 0 0 18px rgba(12,25,16,.34); }
+.cursor-bubble {
+  position:fixed; z-index:9997; width:5px; height:5px; border:1px solid rgba(255,255,255,.8);
+  border-radius:50%; pointer-events:none; background:rgba(31,52,38,.48);
+  box-shadow:0 0 8px rgba(24,60,43,.22); transform:translate(-50%,-50%);
+  animation:cursorBubbleDrift .66s ease-out forwards;
+}
+@keyframes cursorBubbleDrift {
+  0% { opacity:.78; transform:translate(-50%,-50%) scale(.65); }
+  45% { opacity:.55; }
+  100% { opacity:0; transform:translate(calc(-50% + var(--bubble-x)),calc(-50% + var(--bubble-y))) scale(1.55); }
+}
+@media (hover:none), (pointer:coarse), (max-width:700px) { .cursor-bubble { display:none !important; } }
+
+/* Editorial site images fade between up to five admin-managed slides. */
+.site-image-slideshow { position:absolute; inset:0; width:100%; height:100%; overflow:hidden; }
+.site-image-slideshow img {
+  display:block; width:100%; height:100%; object-fit:cover;
+  animation:siteImageFade .9s ease both;
+}
+.quality-image { position:relative; }
+@keyframes siteImageFade {
+  from { opacity:.25; transform:scale(1.012); }
+  to { opacity:1; transform:scale(1); }
+}
