@@ -4,6 +4,17 @@ import { supabase } from "../lib/supabase";
 import { defaultSiteContent, siteContentFields } from "../lib/siteContent";
 import "./SiteContentEditor.css";
 
+function parseImageSlots(value: string): string[] {
+  if (!value) return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (Array.isArray(parsed)) return parsed.map(item => typeof item === "string" ? item : "").slice(0, 5);
+  } catch {
+    // Older records stored one image URL as plain text.
+  }
+  return [value];
+}
+
 export default function SiteContentEditor() {
   const [values, setValues] = useState<Record<string,string>>(defaultSiteContent);
   const [activeSection, setActiveSection] = useState(siteContentFields[0].section);
@@ -37,7 +48,7 @@ export default function SiteContentEditor() {
     setBusyKey("");
   }
 
-  async function uploadImage(key: string, file?: File) {
+  async function uploadImage(key: string, file: File | undefined, slotIndex: number) {
     if (!supabase || !file) return;
     const field = siteContentFields.find(item => item.key === key);
     if (!field || !file.type.startsWith("image/")) { setNotice("Please select a valid image file."); return; }
@@ -49,14 +60,17 @@ export default function SiteContentEditor() {
       const { error: uploadError } = await supabase.storage.from("product-images").upload(path, file, { upsert: false, contentType: file.type });
       if (uploadError) throw uploadError;
       const { data } = supabase.storage.from("product-images").getPublicUrl(path);
-      const publicUrl = data.publicUrl;
+      const nextImages = parseImageSlots(values[key] ?? "");
+      while (nextImages.length <= slotIndex) nextImages.push("");
+      nextImages[slotIndex] = data.publicUrl;
+      const savedImages = nextImages.slice(0, 5);
       const { error: saveError } = await supabase.from("site_content").upsert({
         content_key: field.key, label: field.label, section: field.section,
-        content_type: "image", content_value: publicUrl, updated_at: new Date().toISOString(),
+        content_type: "image", content_value: JSON.stringify(savedImages), updated_at: new Date().toISOString(),
       }, { onConflict: "content_key" });
       if (saveError) throw saveError;
-      setValues(current => ({ ...current, [key]: publicUrl }));
-      setNotice(field.label + " uploaded and published successfully.");
+      setValues(current => ({ ...current, [key]: JSON.stringify(savedImages) }));
+      setNotice(field.label + " image " + (slotIndex + 1) + " uploaded and published. Slideshow updated.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Image upload failed.");
     } finally {
@@ -80,13 +94,19 @@ export default function SiteContentEditor() {
           {fields.map(field => <article className="site-editor-field" key={field.key}>
             <label htmlFor={"site-content-" + field.key}>{field.label}</label>
             {field.type === "image" ? <>
-              <div className="site-editor-image-preview">
-                {values[field.key] ? <img src={values[field.key]} alt={field.label} /> : <div><ImagePlus size={24}/><span>No image uploaded</span></div>}
+              <div className="site-editor-image-slots">
+                {Array.from({ length: 5 }, (_, index) => {
+                  const imageUrl = parseImageSlots(values[field.key] ?? "")[index] ?? "";
+                  return <div className="site-editor-image-slot" key={field.key + "-" + index}>
+                    <div className="site-editor-image-preview">
+                      {imageUrl ? <img src={imageUrl} alt={field.label + " slide " + (index + 1)} /> : <div><ImagePlus size={22}/><span>Image {index + 1}</span><small>Empty slot</small></div>}
+                    </div>
+                    <label className="site-editor-upload-button"><UploadCloud size={15}/> {busyKey === field.key ? "UPLOADING…" : "UPLOAD " + (index + 1)}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={busyKey === field.key} onChange={event => { const file = event.target.files?.[0]; void uploadImage(field.key, file, index); event.currentTarget.value = ""; }}/></label>
+                  </div>;
+                })}
               </div>
-              <div className="site-editor-upload-row">
-                <label className="site-editor-upload-button"><UploadCloud size={16}/> Choose image<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={busyKey === field.key} onChange={event => { const file = event.target.files?.[0]; void uploadImage(field.key,file); event.currentTarget.value = ""; }}/></label>
-                <span>JPG, PNG, WebP · Max 10 MB</span>
-              </div>
+              <p className="site-editor-image-help">Upload up to 5 images. They automatically slide on the live website every few seconds. Product images are not affected.</p>
+              <span className="site-editor-image-format">JPG, PNG, WebP or AVIF · Max 10 MB each</span>
             </> : <>
               {field.type === "textarea" ?
                 <textarea id={"site-content-" + field.key} rows={3} value={values[field.key] ?? ""} onChange={event => setValues(current => ({ ...current, [field.key]: event.target.value }))} /> :
