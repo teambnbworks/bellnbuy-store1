@@ -718,7 +718,7 @@ export default function App() {
               rel="noreferrer"
               className="social-link"
             >
-              <ArrowUpRight size={19} /> {siteText("footer_social_label")}
+              <ArrowUpRight size={19} /> TIKTOK
             </a>
           </div>
           <div className="footer-column">
@@ -948,7 +948,7 @@ export default function App() {
             rel="noreferrer"
             className="primary-button"
           >
-            {siteText("newsletter_button")} <ArrowUpRight size={17} />
+            FOLLOW ON TIKTOK <ArrowUpRight size={17} />
           </a>
           <p className="cod-note">{siteText("newsletter_note")}</p>
         </section>
