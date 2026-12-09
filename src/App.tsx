@@ -122,16 +122,47 @@ function getSiteImageSlides(value: string): string[] {
 function SiteImageSlideshow({ value, alt, animation = "fade" }: { value: string; alt: string; animation?: string }) {
   const images = getSiteImageSlides(value);
   const [activeIndex, setActiveIndex] = useState(0);
-  useEffect(() => { setActiveIndex(0); }, [value]);
+  const [previousIndex, setPreviousIndex] = useState<number | null>(null);
+  const activeIndexRef = useRef(0);
+  useEffect(() => {
+    activeIndexRef.current = 0;
+    setActiveIndex(0);
+    setPreviousIndex(null);
+  }, [value]);
+  useEffect(() => {
+    images.forEach((src) => {
+      const preload = new window.Image();
+      preload.src = src;
+    });
+  }, [value]);
   useEffect(() => {
     if (images.length < 2) return;
-    const timer = window.setInterval(() => setActiveIndex(current => (current + 1) % images.length), 4200);
-    return () => window.clearInterval(timer);
+    let transitionTimer: number | undefined;
+    const timer = window.setInterval(() => {
+      const current = activeIndexRef.current;
+      const next = (current + 1) % images.length;
+      activeIndexRef.current = next;
+      setPreviousIndex(current);
+      setActiveIndex(next);
+      if (transitionTimer !== undefined) window.clearTimeout(transitionTimer);
+      transitionTimer = window.setTimeout(() => setPreviousIndex(null), 1500);
+    }, 6200);
+    return () => {
+      window.clearInterval(timer);
+      if (transitionTimer !== undefined) window.clearTimeout(transitionTimer);
+    };
   }, [images.length]);
   if (!images.length) return null;
   const allowedAnimations = ["fade", "slide-left", "slide-right", "slide-up", "zoom-in", "zoom-out"];
   const effect = allowedAnimations.includes(animation) ? animation : "fade";
-  return <div className="site-image-slideshow"><img key={images[activeIndex]} className={"site-image-transition " + effect} src={images[activeIndex]} alt={alt} loading="lazy" /></div>;
+  return (
+    <div className="site-image-slideshow">
+      {previousIndex !== null && images[previousIndex] && (
+        <img className={"site-image-transition outgoing " + effect} src={images[previousIndex]} alt="" aria-hidden="true" />
+      )}
+      <img key={images[activeIndex]} className={"site-image-transition incoming " + effect} src={images[activeIndex]} alt={alt} loading="eager" decoding="async" />
+    </div>
+  );
 }
 
 export default function App() {
