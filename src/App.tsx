@@ -215,6 +215,19 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const faviconUrl = siteContent.site_favicon;
+    if (!faviconUrl) return;
+    let favicon = document.querySelector<HTMLLinkElement>('link[rel~="icon"]');
+    if (!favicon) {
+      favicon = document.createElement("link");
+      favicon.rel = "icon";
+      document.head.appendChild(favicon);
+    }
+    favicon.href = faviconUrl;
+    favicon.type = faviconUrl.toLowerCase().includes(".png") ? "image/png" : "image/jpeg";
+  }, [siteContent.site_favicon]);
+
+  useEffect(() => {
     const onHashChange = () => {
       setAdminOpen(window.location.hash === "#/admin");
       setRoute(getRouteFromHash());
