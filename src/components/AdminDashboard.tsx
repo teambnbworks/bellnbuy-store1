@@ -52,6 +52,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [orderItems, setOrderItems] = useState<AdminOrderItem[]>([]);
+  const [salesResetAt, setSalesResetAt] = useState("1970-01-01T00:00:00.000Z");
   const [reviews, setReviews] = useState<AdminReview[]>([]);
   const [form, setForm] = useState(emptyProduct);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -66,11 +67,14 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
       supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(100),
       supabase.from("order_items").select("*").order("created_at", { ascending: true }).limit(500),
       supabase.from("reviews").select("*, products(name)").order("created_at", { ascending: false }).limit(100),
+      supabase.from("admin_sales_settings").select("sales_reset_at").eq("id", true).maybeSingle(),
     ]);
     if (p.error) setMessage(p.error.message); else setProducts((p.data ?? []) as AdminProduct[]);
     if (o.error) setMessage(o.error.message); else setOrders((o.data ?? []) as AdminOrder[]);
     if (oi.error) setMessage(oi.error.message); else setOrderItems((oi.data ?? []) as AdminOrderItem[]);
     if (r.error) setMessage(r.error.message); else setReviews((r.data ?? []) as AdminReview[]);
+    const settings = await supabase.from("admin_sales_settings").select("sales_reset_at").eq("id", true).maybeSingle();
+    if (settings.error) setMessage(settings.error.message); else if (settings.data?.sales_reset_at) setSalesResetAt(settings.data.sales_reset_at);
     setBusy(false);
   }
 
@@ -190,6 +194,24 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
     if (!supabase || !window.confirm("Delete this product? This cannot be undone.")) return;
     const { error } = await supabase.from("products").delete().eq("id", id);
     if (error) setMessage(error.message); else await loadDashboard();
+  }
+
+  async function deleteOrder(order: AdminOrder) {
+    if (!supabase || !window.confirm(`Permanently delete order ${order.order_number}? Customer details, payment/status history and all its product line items will also be deleted. This cannot be undone.`)) return;
+    const { error } = await supabase.from("orders").delete().eq("id", order.id);
+    if (error) { setMessage(error.message); return; }
+    setMessage(`Order ${order.order_number} and its complete history have been deleted.`);
+    await loadDashboard();
+  }
+
+  async function resetSalesTotal() {
+    if (!supabase || !window.confirm("Reset the CLOSED SALES counter to Rs. 0? All orders and their history will remain unchanged. Only orders closed after this reset will count in the counter.")) return;
+    const resetAt = new Date().toISOString();
+    const { error } = await supabase.from("admin_sales_settings").update({ sales_reset_at: resetAt, updated_at: resetAt }).eq("id", true);
+    if (error) { setMessage(error.message); return; }
+    setSalesResetAt(resetAt);
+    setMessage("Sales counter reset to Rs. 0. All order history is safe.");
+    await loadDashboard();
   }
 
   async function changeOrderStatus(order: AdminOrder, status: string) {
@@ -336,7 +358,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
           </form>
         </div>}
         {tab === "orders" && <div className="admin-order-workspace">
-          <div className="admin-section-heading"><div><span className="admin-section-eyebrow">ORDER MANAGEMENT</span><h2>Orders overview</h2><p>Track every customer order from arrival to delivery</p></div><span className="admin-order-updated">{orders.length} total orders</span></div>
+          <div className="admin-section-heading"><div><span className="admin-section-eyebrow">ORDER MANAGEMENT</span><h2>Orders overview</h2><p>Track every customer order from arrival to delivery</p></div><div className="admin-order-heading-actions"><span className="admin-order-updated">{orders.length} total orders</span><button className="admin-reset-sales" onClick={() => void resetSalesTotal()}>RESET SALES TOTAL</button></div></div>
           <div className="admin-order-stats">
             <article><span>TOTAL ORDERS</span><strong>{orders.length}</strong><small>All customer orders</small></article>
             <article><span>NEW ORDERS</span><strong>{orders.filter(o => o.status === "new").length}</strong><small>Need your attention</small></article>
@@ -344,7 +366,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
             <article><span>PENDING / PROCESSING</span><strong>{orders.filter(o => o.status === "processing").length}</strong><small>Being prepared</small></article>
             <article><span>SHIPPED</span><strong>{orders.filter(o => o.status === "shipped").length}</strong><small>On the way</small></article>
             <article><span>DONE / DELIVERED</span><strong>{orders.filter(o => o.status === "delivered").length}</strong><small>Completed orders</small></article>
-            <article className="admin-order-value-card"><span>CLOSED SALES</span><strong>Rs. {orders.filter(o => Boolean(o.order_closed_at)).reduce((sum,o) => sum + Number(o.total_amount || 0),0).toLocaleString("en-PK")}</strong><small>Only delivered and closed orders</small></article>
+            <article className="admin-order-value-card"><span>CLOSED SALES</span><strong>Rs. {orders.filter(o => Boolean(o.order_closed_at) && new Date(o.order_closed_at as string).getTime() > new Date(salesResetAt).getTime()).reduce((sum,o) => sum + Number(o.total_amount || 0),0).toLocaleString("en-PK")}</strong><small>Closed since {new Date(salesResetAt).getTime() > 0 ? new Date(salesResetAt).toLocaleDateString("en-PK") : "start"} · Old history stays saved</small></article>
             <article><span>ADVANCE RECEIVED</span><strong>{orders.filter(o => o.advance_payment_received).length}</strong><small>50% payment verified</small></article>
           </div>
           <div className="admin-order-filters" aria-label="Filter orders by status">
@@ -371,7 +393,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
                   <div className="admin-order-totals"><span>Subtotal: Rs. {Number(order.subtotal).toLocaleString("en-PK")}</span><span>Delivery: Rs. {Number(order.delivery_fee).toLocaleString("en-PK")}</span><strong>Total: Rs. {Number(order.total_amount).toLocaleString("en-PK")}</strong></div>
                   <span>Payment: {order.payment_method || "COD"}</span>
                 </div>
-                <div className="admin-order-actions"><strong>Rs. {Number(order.total_amount).toLocaleString("en-PK")}</strong><a className="admin-whatsapp-action" href={`https://wa.me/${order.customer_phone.replace(/\D/g,"")}?text=${encodeURIComponent("Assalam-o-alaikum " + order.customer_name + ", BELLnBUY order " + order.order_number + " received. Total including Rs.200 delivery: Rs. " + Number(order.total_amount).toLocaleString("en-PK") + ". To confirm, please pay 50% advance: Rs. " + Math.ceil(Number(order.total_amount)/2).toLocaleString("en-PK") + ". Our team will share payment details here.")}`} target="_blank" rel="noreferrer">OPEN WHATSAPP</a><button className="admin-order-action-button" disabled={Boolean(order.whatsapp_confirmation_sent_at)} onClick={() => void markWhatsAppSent(order)}>{order.whatsapp_confirmation_sent_at ? "WHATSAPP SENT ✓" : "MARK WHATSAPP SENT"}</button><button className="admin-order-action-button" disabled={order.advance_payment_received || !order.whatsapp_confirmation_sent_at} onClick={() => void markAdvanceReceived(order)}>{order.advance_payment_received ? "ADVANCE RECEIVED ✓" : "MARK 50% ADVANCE RECEIVED"}</button><label>UPDATE STATUS<select aria-label={`Status for ${order.order_number}`} value={order.status} onChange={e => void changeOrderStatus(order,e.target.value)}>{["new","confirmed","processing","shipped","delivered","cancelled"].map(status => <option key={status} value={status} disabled={(status === "confirmed" || status === "delivered") && !order.advance_payment_received}>{status === "new" ? "NEW ORDER" : status === "processing" ? "PROCESSING" : status === "delivered" ? "DELIVERED" : status.toUpperCase()}</option>)}</select></label><button className="admin-order-action-button admin-close-order" disabled={Boolean(order.order_closed_at) || order.status !== "delivered" || !order.advance_payment_received} onClick={() => void closeOrder(order)}>{order.order_closed_at ? "ORDER CLOSED ✓" : "CLOSE ORDER"}</button></div>
+                <div className="admin-order-actions"><strong>Rs. {Number(order.total_amount).toLocaleString("en-PK")}</strong><button className="admin-order-action-button admin-delete-order" onClick={() => void deleteOrder(order)}><Trash2 size={14}/> DELETE ORDER</button><a className="admin-whatsapp-action" href={`https://wa.me/${order.customer_phone.replace(/\D/g,"")}?text=${encodeURIComponent("Assalam-o-alaikum " + order.customer_name + ", BELLnBUY order " + order.order_number + " received. Total including Rs.200 delivery: Rs. " + Number(order.total_amount).toLocaleString("en-PK") + ". To confirm, please pay 50% advance: Rs. " + Math.ceil(Number(order.total_amount)/2).toLocaleString("en-PK") + ". Our team will share payment details here.")}`} target="_blank" rel="noreferrer">OPEN WHATSAPP</a><button className="admin-order-action-button" disabled={Boolean(order.whatsapp_confirmation_sent_at)} onClick={() => void markWhatsAppSent(order)}>{order.whatsapp_confirmation_sent_at ? "WHATSAPP SENT ✓" : "MARK WHATSAPP SENT"}</button><button className="admin-order-action-button" disabled={order.advance_payment_received || !order.whatsapp_confirmation_sent_at} onClick={() => void markAdvanceReceived(order)}>{order.advance_payment_received ? "ADVANCE RECEIVED ✓" : "MARK 50% ADVANCE RECEIVED"}</button><label>UPDATE STATUS<select aria-label={`Status for ${order.order_number}`} value={order.status} onChange={e => void changeOrderStatus(order,e.target.value)}>{["new","confirmed","processing","shipped","delivered","cancelled"].map(status => <option key={status} value={status} disabled={(status === "confirmed" || status === "delivered") && !order.advance_payment_received}>{status === "new" ? "NEW ORDER" : status === "processing" ? "PROCESSING" : status === "delivered" ? "DELIVERED" : status.toUpperCase()}</option>)}</select></label><button className="admin-order-action-button admin-close-order" disabled={Boolean(order.order_closed_at) || order.status !== "delivered" || !order.advance_payment_received} onClick={() => void closeOrder(order)}>{order.order_closed_at ? "ORDER CLOSED ✓" : "CLOSE ORDER"}</button></div>
               </article>;
             })}
           </div>
