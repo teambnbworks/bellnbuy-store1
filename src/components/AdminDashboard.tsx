@@ -67,7 +67,6 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
       supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(100),
       supabase.from("order_items").select("*").order("created_at", { ascending: true }).limit(500),
       supabase.from("reviews").select("*, products(name)").order("created_at", { ascending: false }).limit(100),
-      supabase.from("admin_sales_settings").select("sales_reset_at").eq("id", true).maybeSingle(),
     ]);
     if (p.error) setMessage(p.error.message); else setProducts((p.data ?? []) as AdminProduct[]);
     if (o.error) setMessage(o.error.message); else setOrders((o.data ?? []) as AdminOrder[]);
