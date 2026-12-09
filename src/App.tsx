@@ -119,7 +119,7 @@ function getSiteImageSlides(value: string): string[] {
   return [value];
 }
 
-function SiteImageSlideshow({ value, alt }: { value: string; alt: string }) {
+function SiteImageSlideshow({ value, alt, animation = "fade" }: { value: string; alt: string; animation?: string }) {
   const images = getSiteImageSlides(value);
   const [activeIndex, setActiveIndex] = useState(0);
   useEffect(() => { setActiveIndex(0); }, [value]);
@@ -129,7 +129,9 @@ function SiteImageSlideshow({ value, alt }: { value: string; alt: string }) {
     return () => window.clearInterval(timer);
   }, [images.length]);
   if (!images.length) return null;
-  return <div className="site-image-slideshow"><img key={images[activeIndex]} src={images[activeIndex]} alt={alt} loading="lazy" /></div>;
+  const allowedAnimations = ["fade", "slide-left", "slide-right", "slide-up", "zoom-in", "zoom-out"];
+  const effect = allowedAnimations.includes(animation) ? animation : "fade";
+  return <div className="site-image-slideshow"><img key={images[activeIndex]} className={"site-image-transition " + effect} src={images[activeIndex]} alt={alt} loading="lazy" /></div>;
 }
 
 export default function App() {
@@ -740,7 +742,7 @@ export default function App() {
               transition={{ duration: 1, ease: "easeOut" }}
             >
               <div className="hero-image-frame">
-                <SiteImageSlideshow value={siteText("hero_image")} alt="Minimal streetwear collection" />
+                <SiteImageSlideshow value={siteText("hero_image")} alt="Minimal streetwear collection" animation={siteText("hero_image_animation")} />
                 <div className="image-overlay" />
                 <div className="image-caption">
                   <span>{siteText("hero_image_caption")}</span>
@@ -842,7 +844,7 @@ export default function App() {
 
         <section className="quality-section">
           <div className="quality-image">
-            <SiteImageSlideshow value={siteText("quality_image")} alt="Premium fashion essentials" />
+            <SiteImageSlideshow value={siteText("quality_image")} alt="Premium fashion essentials" animation={siteText("quality_image_animation")} />
           </div>
           <div className="quality-copy">
             <span className="eyebrow">{siteText("quality_eyebrow")}</span>
