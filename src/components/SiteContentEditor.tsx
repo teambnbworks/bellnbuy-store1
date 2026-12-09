@@ -48,6 +48,29 @@ export default function SiteContentEditor() {
     setBusyKey("");
   }
 
+  async function saveImageAnimation(key: string, animation: string) {
+    if (!supabase) return;
+    const field = siteContentFields.find(item => item.key === key);
+    if (!field) return;
+    const settingKey = key + "_animation";
+    setBusyKey(settingKey); setNotice("");
+    const { error } = await supabase.from("site_content").upsert({
+      content_key: settingKey,
+      label: field.label + " slideshow animation",
+      section: field.section,
+      content_type: "animation",
+      content_value: animation,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "content_key" });
+    if (error) {
+      setNotice("Animation save failed: " + error.message);
+    } else {
+      setValues(current => ({ ...current, [settingKey]: animation }));
+      setNotice(field.label + " slideshow animation saved.");
+    }
+    setBusyKey("");
+  }
+
   async function uploadImage(key: string, file: File | undefined, slotIndex: number) {
     if (!supabase || !file) return;
     const field = siteContentFields.find(item => item.key === key);
@@ -104,6 +127,23 @@ export default function SiteContentEditor() {
                     <label className="site-editor-upload-button"><UploadCloud size={15}/> {busyKey === field.key ? "UPLOADING…" : "UPLOAD " + (index + 1)}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={busyKey === field.key} onChange={event => { const file = event.target.files?.[0]; void uploadImage(field.key, file, index); event.currentTarget.value = ""; }}/></label>
                   </div>;
                 })}
+              </div>
+              <div className="site-editor-animation-control">
+                <label htmlFor={"site-animation-" + field.key}>SLIDESHOW ANIMATION</label>
+                <select
+                  id={"site-animation-" + field.key}
+                  value={values[field.key + "_animation"] || "fade"}
+                  disabled={busyKey === field.key + "_animation"}
+                  onChange={event => void saveImageAnimation(field.key, event.target.value)}
+                >
+                  <option value="fade">Soft Fade</option>
+                  <option value="slide-left">Slide Left</option>
+                  <option value="slide-right">Slide Right</option>
+                  <option value="slide-up">Slide Up</option>
+                  <option value="zoom-in">Zoom In</option>
+                  <option value="zoom-out">Zoom Out</option>
+                </select>
+                <span>{busyKey === field.key + "_animation" ? "SAVING ANIMATION…" : "Animation saves automatically for this image section."}</span>
               </div>
               <p className="site-editor-image-help">Upload up to 5 images. They automatically slide on the live website every few seconds. Product images are not affected.</p>
               <span className="site-editor-image-format">JPG, PNG, WebP or AVIF · Max 10 MB each</span>
