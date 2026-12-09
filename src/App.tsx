@@ -713,7 +713,7 @@ export default function App() {
             </a>
             <p>{siteText("footer_tagline")}</p>
             <a
-              href="https://www.instagram.com/bellnbuy/"
+              href="https://www.tiktok.com/@bellnbuystore"
               target="_blank"
               rel="noreferrer"
               className="social-link"
@@ -738,8 +738,6 @@ export default function App() {
             <h4>{siteText("footer_contact_title")}</h4>
             <a href="mailto:teambnbworks@gmail.com">{siteText("footer_email_label")}</a>
             <span>{siteText("footer_country_line").replace(/\s*[·|—-]?\s*countrywide delivery/ig, "").trim() || "Pakistan"}</span>
-            <a href="tel:03431285556">03431285556</a>
-            <a href="tel:03452758681">03452758681</a>
             <span>{siteText("footer_delivery_line")}</span>
           </div>
         </div>
@@ -945,7 +943,7 @@ export default function App() {
           <h2>{siteText("newsletter_title")}</h2>
           <p>{siteText("newsletter_description")}</p>
           <a
-            href="https://www.instagram.com/bellnbuy/"
+            href="https://www.tiktok.com/@bellnbuystore"
             target="_blank"
             rel="noreferrer"
             className="primary-button"
