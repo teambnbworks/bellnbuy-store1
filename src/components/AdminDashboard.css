@@ -218,3 +218,16 @@
   .admin-visibility-live, .admin-visibility-hidden { grid-column: 1; }
   .admin-product-actions { grid-column: 2; grid-row: auto; }
 }
+
+
+.admin-payment-tracking{display:grid;gap:7px;padding:12px 14px;border:1px solid #e0e6dc;border-radius:10px;background:#f8faf6}
+.admin-payment-tracking span,.admin-order-terms{color:#687665;font-size:10px;line-height:1.6}
+.admin-payment-tracking strong{color:#183c2b}
+.admin-whatsapp-action,.admin-order-action-button{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:8px 11px;border:1px solid #d6e0d2;border-radius:8px;background:#fff;color:#183c2b;font-size:9px;font-weight:800;letter-spacing:.04em;text-decoration:none;cursor:pointer;text-align:center}
+.admin-whatsapp-action{background:#e9f2e8;border-color:#c9dcc8}
+.admin-order-action-button:disabled{opacity:.5;cursor:not-allowed}
+.admin-close-order{background:#183c2b;color:#fff;border-color:#183c2b}
+.admin-order-actions{max-width:230px}
+.admin-order-actions label{width:100%}
+.admin-order-actions select{width:100%}
+@media(max-width:780px){.admin-order-actions{max-width:none}.admin-payment-tracking{width:100%}}
