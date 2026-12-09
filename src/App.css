@@ -2458,3 +2458,21 @@ body.has-cursor-glow .cursor-glow.is-hovering { width:18px; height:18px; backgro
 .assistant-compose button{display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:50%;background:#183c2b;color:#fff}
 .assistant-compose button:disabled{opacity:.45}
 @media(max-width:700px){.floating-whatsapp{left:12px;bottom:14px;width:46px;height:46px;min-height:46px;padding:0}.floating-whatsapp span{display:none}.store-assistant{right:12px;bottom:14px}.assistant-launcher{width:48px;height:48px}}
+
+
+/* Editorial shoppable feature section */
+.editorial-feature{display:grid;grid-template-columns:1.05fr .95fr;min-height:640px;background:#f0f1e9}
+.editorial-feature-image{position:relative;display:block;width:100%;min-height:640px;padding:0;border:0;overflow:hidden;background:#e9ece3;text-align:left;cursor:pointer}
+.editorial-feature-image .site-image-slideshow{position:absolute;inset:0}
+.editorial-image-hint{position:absolute;right:28px;bottom:28px;z-index:4;display:flex;align-items:center;gap:10px;padding:13px 17px;background:rgba(248,248,243,.94);color:#183c2b;font-size:9px;font-weight:800;letter-spacing:.12em}
+.editorial-feature-copy{align-self:center;padding:clamp(40px,7vw,110px)}
+.editorial-feature-copy h2{margin:22px 0;font-size:clamp(42px,5.5vw,76px);line-height:1.02;letter-spacing:-.055em}
+.editorial-feature-copy p{max-width:440px;margin:0 0 30px;color:#747c70;font-size:13px;line-height:2}
+.site-image-transition.incoming.fade{animation-duration:2.15s}
+.site-image-transition.outgoing.fade{animation-duration:2.15s}
+.site-image-transition.incoming.slide-left,.site-image-transition.outgoing.slide-left,
+.site-image-transition.incoming.slide-right,.site-image-transition.outgoing.slide-right,
+.site-image-transition.incoming.slide-up,.site-image-transition.outgoing.slide-up{animation-duration:2.15s}
+.site-image-transition.incoming.zoom-in,.site-image-transition.outgoing.zoom-in,
+.site-image-transition.incoming.zoom-out,.site-image-transition.outgoing.zoom-out{animation-duration:2.3s}
+@media(max-width:700px){.editorial-feature{grid-template-columns:1fr}.editorial-feature-image{min-height:480px}.editorial-feature-copy{padding:55px 7%}}
