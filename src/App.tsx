@@ -108,6 +108,30 @@ function getRouteFromHash(): Route {
   return { page: "home" };
 }
 
+function getSiteImageSlides(value: string): string[] {
+  if (!value) return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (Array.isArray(parsed)) return parsed.filter((item): item is string => typeof item === "string" && item.trim().length > 0).slice(0, 5);
+  } catch {
+    // Backward compatibility for existing single-image records.
+  }
+  return [value];
+}
+
+function SiteImageSlideshow({ value, alt }: { value: string; alt: string }) {
+  const images = getSiteImageSlides(value);
+  const [activeIndex, setActiveIndex] = useState(0);
+  useEffect(() => { setActiveIndex(0); }, [value]);
+  useEffect(() => {
+    if (images.length < 2) return;
+    const timer = window.setInterval(() => setActiveIndex(current => (current + 1) % images.length), 4200);
+    return () => window.clearInterval(timer);
+  }, [images.length]);
+  if (!images.length) return null;
+  return <div className="site-image-slideshow"><img key={images[activeIndex]} src={images[activeIndex]} alt={alt} loading="lazy" /></div>;
+}
+
 export default function App() {
   const [route, setRoute] = useState<Route>(() => getRouteFromHash());
   const [activeCategory, setActiveCategory] = useState("All");
@@ -215,6 +239,8 @@ export default function App() {
     if (!cursor) return;
     document.body.classList.add("has-cursor-glow");
 
+    let lastBubbleAt = 0;
+    let bubbleIndex = 0;
     const move = (event: MouseEvent) => {
       cursor.style.left = `${event.clientX}px`;
       cursor.style.top = `${event.clientY}px`;
@@ -223,6 +249,20 @@ export default function App() {
         "is-hovering",
         Boolean(target?.closest("a, button, input, textarea, select, [role='button']"))
       );
+      const now = performance.now();
+      if (now - lastBubbleAt > 58) {
+        lastBubbleAt = now;
+        const bubble = document.createElement("span");
+        bubble.className = "cursor-bubble";
+        bubble.style.left = event.clientX + "px";
+        bubble.style.top = event.clientY + "px";
+        const direction = bubbleIndex % 2 === 0 ? -1 : 1;
+        bubble.style.setProperty("--bubble-x", (direction * (5 + (bubbleIndex % 4) * 3)) + "px");
+        bubble.style.setProperty("--bubble-y", (-12 - (bubbleIndex % 3) * 4) + "px");
+        document.body.appendChild(bubble);
+        window.setTimeout(() => bubble.remove(), 680);
+        bubbleIndex += 1;
+      }
     };
     const hide = () => cursor.classList.add("is-hidden");
     const show = () => cursor.classList.remove("is-hidden");
@@ -234,9 +274,62 @@ export default function App() {
       window.removeEventListener("mousemove", move);
       document.removeEventListener("mouseleave", hide);
       document.removeEventListener("mouseenter", show);
+      document.querySelectorAll(".cursor-bubble").forEach(bubble => bubble.remove());
       document.body.classList.remove("has-cursor-glow");
     };
   }, [adminOpen, checkoutOpen]);
+
+  useEffect(() => {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (reducedMotion || !finePointer) return;
+    const root = document.documentElement;
+    const previousBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    let targetY = window.scrollY;
+    let frame = 0;
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      let parent = event.target as HTMLElement | null;
+      while (parent && parent !== document.body) {
+        const style = window.getComputedStyle(parent);
+        if (/(auto|scroll)/.test(style.overflowY) && parent.scrollHeight > parent.clientHeight + 2) return;
+        parent = parent.parentElement;
+      }
+      const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaMode === 2 ? event.deltaY * window.innerHeight : event.deltaY;
+      if (!delta) return;
+      event.preventDefault();
+      if (!frame) targetY = window.scrollY;
+      const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      targetY = Math.max(0, Math.min(maxY, targetY + delta * 1.08));
+      if (!frame) {
+        const animate = () => {
+          const distance = targetY - window.scrollY;
+          if (Math.abs(distance) < 0.7) {
+            window.scrollTo(0, targetY);
+            frame = 0;
+            return;
+          }
+          window.scrollTo(0, window.scrollY + distance * 0.16);
+          frame = window.requestAnimationFrame(animate);
+        };
+        frame = window.requestAnimationFrame(animate);
+      }
+    };
+    const cancel = () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      frame = 0;
+      targetY = window.scrollY;
+    };
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("pointerdown", cancel, { passive: true });
+    return () => {
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("pointerdown", cancel);
+      if (frame) window.cancelAnimationFrame(frame);
+      root.style.scrollBehavior = previousBehavior;
+    };
+  }, []);
 
   const sortedProducts = useMemo(
     () => [...storeProducts].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
@@ -647,10 +740,7 @@ export default function App() {
               transition={{ duration: 1, ease: "easeOut" }}
             >
               <div className="hero-image-frame">
-                <img
-                  src={siteText("hero_image")}
-                  alt="Minimal streetwear collection"
-                />
+                <SiteImageSlideshow value={siteText("hero_image")} alt="Minimal streetwear collection" />
                 <div className="image-overlay" />
                 <div className="image-caption">
                   <span>{siteText("hero_image_caption")}</span>
@@ -752,11 +842,7 @@ export default function App() {
 
         <section className="quality-section">
           <div className="quality-image">
-            <img
-              src={siteText("quality_image")}
-              alt="Premium fashion essentials"
-              loading="lazy"
-            />
+            <SiteImageSlideshow value={siteText("quality_image")} alt="Premium fashion essentials" />
           </div>
           <div className="quality-copy">
             <span className="eyebrow">{siteText("quality_eyebrow")}</span>
@@ -1009,7 +1095,7 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      <div className="cursor-glow" ref={cursorRef} aria-hidden="true" />
+      <div className="cursor-glow" ref={cursorRef} aria-hidden="true"><span className="cursor-core" /></div>
       {renderHeader()}
 
       <AnimatePresence mode="wait">
