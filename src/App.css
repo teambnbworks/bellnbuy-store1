@@ -2420,3 +2420,18 @@ body.has-cursor-glow .cursor-glow.is-hovering { width:18px; height:18px; backgro
 @media (prefers-reduced-motion:reduce) {
   .site-image-transition { animation:none !important; }
 }
+
+
+/* Product cards use a consistent vertical portrait crop. */
+.product-image{height:auto;aspect-ratio:3/4}
+.product-image>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .55s cubic-bezier(.22,.61,.36,1),transform .8s cubic-bezier(.22,.61,.36,1)}
+.product-image .product-image-primary{opacity:1;z-index:1}
+.product-image .product-image-hover{opacity:0;z-index:1;transform:scale(1.025)}
+.product-card:hover .product-image .product-image-primary{opacity:0;transform:scale(1.035)}
+.product-card:hover .product-image .product-image-hover{opacity:1;transform:scale(1)}
+.product-image .product-badge,.product-image .favorite-button,.product-image .quick-add{z-index:3}
+.product-carousel-frame{isolation:isolate}
+.product-carousel-frame>div{position:absolute;inset:0}
+.product-carousel-frame>div>img{display:block;width:100%;height:100%;object-fit:cover}
+.product-carousel-arrow{transition:background .25s ease,box-shadow .25s ease}
+.product-carousel-arrow:hover{background:#fff;box-shadow:0 5px 22px rgba(0,0,0,.18)}
