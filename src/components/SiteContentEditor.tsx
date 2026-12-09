@@ -20,12 +20,15 @@ export default function SiteContentEditor() {
   const [activeSection, setActiveSection] = useState(siteContentFields[0].section);
   const [busyKey, setBusyKey] = useState("");
   const [notice, setNotice] = useState("");
+  const [productOptions, setProductOptions] = useState<Array<{id:string;name:string}>>([]);
 
   useEffect(() => {
     let alive = true;
     async function load() {
       if (!supabase) return;
       const { data, error } = await supabase.from("site_content").select("content_key,content_value");
+      const { data: products } = await supabase.from("products").select("id,name").eq("is_active", true).order("created_at", { ascending: false });
+      if (alive && products) setProductOptions(products.map((product:any)=>({id:String(product.id),name:String(product.name)})));
       if (!alive) return;
       if (error) { setNotice("Could not load saved website content: " + error.message); return; }
       if (data?.length) setValues(current => ({ ...current, ...Object.fromEntries(data.map(row => [row.content_key, row.content_value])) }));
@@ -145,10 +148,15 @@ export default function SiteContentEditor() {
                 </select>
                 <span>{busyKey === field.key + "_animation" ? "SAVING ANIMATION…" : "Animation saves automatically for this image section."}</span>
               </div>
-              <p className="site-editor-image-help">Upload up to 5 images. They automatically slide on the live website every few seconds. Product images are not affected.</p>
+              <p className="site-editor-image-help">Upload up to 5 images. They automatically slide on the live website every few seconds. On Editorial Feature, clicking the image opens the product selected below.</p>
               <span className="site-editor-image-format">JPG, PNG, WebP or AVIF · Max 10 MB each</span>
             </> : <>
-              {field.type === "textarea" ?
+              {field.key === "editorial_product_id" ? (
+                <select id={"site-content-" + field.key} value={values[field.key] ?? ""} onChange={event => setValues(current => ({ ...current, [field.key]: event.target.value }))}>
+                  <option value="">Open Collections (no specific product)</option>
+                  {productOptions.map(product => <option key={product.id} value={product.id}>{product.name}</option>)}
+                </select>
+              ) : field.type === "textarea" ?
                 <textarea id={"site-content-" + field.key} rows={3} value={values[field.key] ?? ""} onChange={event => setValues(current => ({ ...current, [field.key]: event.target.value }))} /> :
                 <input id={"site-content-" + field.key} value={values[field.key] ?? ""} onChange={event => setValues(current => ({ ...current, [field.key]: event.target.value }))} />}
               <button className="site-editor-save" disabled={busyKey === field.key} onClick={() => void saveText(field.key)}><Save size={14}/>{busyKey === field.key ? "SAVING…" : "SAVE TEXT"}</button>
