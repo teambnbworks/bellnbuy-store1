@@ -797,14 +797,14 @@ export default function App() {
               animate={{ opacity: 1, scale: 1, x: 0 }}
               transition={{ duration: 1, ease: "easeOut" }}
             >
-              <div className="hero-image-frame">
+              <button type="button" className="hero-image-frame shoppable-image" onClick={() => { const target = storeProducts.find(item => item.id === siteText("hero_image_product_id")); if (target) openProduct(target); else navigate("/collections"); }} aria-label="Open selected hero product">
                 <SiteImageSlideshow value={siteText("hero_image")} alt="Minimal streetwear collection" animation={siteText("hero_image_animation")} />
                 <div className="image-overlay" />
                 <div className="image-caption">
                   <span>{siteText("hero_image_caption")}</span>
                   <ArrowUpRight size={19} />
                 </div>
-              </div>
+              </button>
               <div className="floating-label">
                 <span>{siteText("hero_floating_top")}</span>
                 <strong>{siteText("hero_floating_title")}</strong>
@@ -899,9 +899,10 @@ export default function App() {
         </section>
 
         <section className="quality-section">
-          <div className="quality-image">
+          <button type="button" className="quality-image shoppable-image" onClick={() => { const target = storeProducts.find(item => item.id === siteText("quality_image_product_id")); if (target) openProduct(target); else navigate("/collections"); }} aria-label="Open selected quality section product">
             <SiteImageSlideshow value={siteText("quality_image")} alt="Premium fashion essentials" animation={siteText("quality_image_animation")} />
-          </div>
+            <span className="shoppable-image-hint">EXPLORE THE LOOK <ArrowUpRight size={16}/></span>
+          </button>
           <div className="quality-copy">
             <span className="eyebrow">{siteText("quality_eyebrow")}</span>
             <h2>{siteText("quality_title")}</h2>
