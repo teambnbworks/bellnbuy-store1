@@ -151,9 +151,9 @@ export default function SiteContentEditor() {
               <p className="site-editor-image-help">Upload up to 5 images. They automatically slide on the live website every few seconds. On Editorial Feature, clicking the image opens the product selected below.</p>
               <span className="site-editor-image-format">JPG, PNG, WebP or AVIF · Max 10 MB each</span>
             </> : <>
-              {field.key === "editorial_product_id" ? (
+              {field.key.endsWith("_product_id") ? (
                 <select id={"site-content-" + field.key} value={values[field.key] ?? ""} onChange={event => setValues(current => ({ ...current, [field.key]: event.target.value }))}>
-                  <option value="">Open Collections (no specific product)</option>
+                  <option value="">No product selected (opens Collections)</option>
                   {productOptions.map(product => <option key={product.id} value={product.id}>{product.name}</option>)}
                 </select>
               ) : field.type === "textarea" ?
