@@ -13,6 +13,8 @@ import {
   Plus,
   Search,
   ShoppingBag,
+  MessageCircle,
+  Send,
   X,
 } from "lucide-react";
 import "./App.css";
@@ -534,7 +536,8 @@ export default function App() {
         }}
       >
         <div className="product-image">
-          <img src={product.image} alt={product.name} loading="lazy" />
+          <img className="product-image-primary" src={product.image} alt={product.name} loading="lazy" />
+          {product.images?.[1] && product.images[1] !== product.image && <img className="product-image-hover" src={product.images[1]} alt={product.name + " alternate view"} loading="lazy" />}
           {product.badge && <span className="product-badge">{product.badge}</span>}
           <button
             type="button"
@@ -711,7 +714,7 @@ export default function App() {
           <div className="footer-column">
             <h4>{siteText("footer_contact_title")}</h4>
             <a href="mailto:teambnbworks@gmail.com">{siteText("footer_email_label")}</a>
-            <span>{siteText("footer_country_line")}</span>
+            <span>{siteText("footer_country_line").replace(/\s*[·|—-]?\s*countrywide delivery/ig, "").trim() || "Pakistan"}</span>
             <a href="tel:03431285556">03431285556</a>
             <a href="tel:03452758681">03452758681</a>
             <span>{siteText("footer_delivery_line")}</span>
@@ -988,7 +991,7 @@ export default function App() {
                   : (index - 1 + (product.images?.length ?? 1)) % (product.images?.length ?? 1));
                 galleryTouchStart.current = null;
               }}>
-              <img src={(product.images?.[selectedGalleryIndex] ?? product.image)} alt={`${product.name} image ${selectedGalleryIndex + 1}`} />
+              <AnimatePresence mode="wait" initial={false}><motion.img key={selectedGalleryIndex} src={(product.images?.[selectedGalleryIndex] ?? product.image)} alt={product.name + " image " + (selectedGalleryIndex + 1)} initial={{opacity:0,x:18,scale:1.015}} animate={{opacity:1,x:0,scale:1}} exit={{opacity:0,x:-12,scale:.995}} transition={{duration:.42,ease:[.22,.61,.36,1]}} /></AnimatePresence>
               {product.badge && <span className="product-badge">{product.badge}</span>}
               {(product.images?.length ?? 0) > 1 && <>
                 <button type="button" className="product-carousel-arrow previous" aria-label="Previous image" onClick={() => setSelectedGalleryIndex(index => (index - 1 + (product.images?.length ?? 1)) % (product.images?.length ?? 1))}>‹</button>
@@ -1060,7 +1063,7 @@ export default function App() {
             </button>
             <div className="product-delivery-note">
               <span><Check size={16} /> CASH ON DELIVERY AVAILABLE</span>
-              <span>Countrywide delivery · Rs.200 · Estimated 3–4 days.</span>
+              <span>Rs.200 delivery charges · Estimated 3–4 days after confirmation.</span>
             </div>
           </div>
         </section>
@@ -1265,7 +1268,7 @@ export default function App() {
                   <label className="checkout-address">Complete shipping address<textarea required minLength={8} maxLength={500} value={checkoutForm.address} onChange={e=>setCheckoutForm({...checkoutForm,address:e.target.value})} /></label>
                   <label className="checkout-address">Order note (optional)<textarea value={checkoutForm.note} onChange={e=>setCheckoutForm({...checkoutForm,note:e.target.value})} /></label>
                 </div>
-                <div className="checkout-total"><div><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></div><div><span>Delivery (countrywide)</span><strong>Rs. 200</strong></div><div className="checkout-grand-total"><span>Total COD</span><strong>{formatPrice(subtotal+200)}</strong></div></div>
+                <div className="checkout-total"><div><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></div><div><span>Delivery</span><strong>Rs. 200</strong></div><div className="checkout-grand-total"><span>Total COD</span><strong>{formatPrice(subtotal+200)}</strong></div></div>
                 <label className="delivery-confirm"><input type="checkbox" checked={deliveryConfirmed} onChange={e=>setDeliveryConfirmed(e.target.checked)} required /> I understand that Rs.200 delivery charges will be added. Estimated delivery is 3–4 days after order confirmation.</label>
                 {checkoutError && <p className="checkout-error">{checkoutError}</p>}
                 {!isSupabaseConfigured && <p className="checkout-error">Database key is not configured in the project environment yet.</p>}
