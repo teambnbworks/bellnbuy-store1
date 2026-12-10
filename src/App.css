@@ -1410,14 +1410,13 @@ body {
 .site-shell::after {
   content: "";
   position: fixed;
-  width: 34rem;
-  height: 34rem;
+  width: 24rem;
+  height: 24rem;
   border-radius: 50%;
-  filter: blur(100px);
-  opacity: .22;
+  filter: blur(68px);
+  opacity: .13;
   pointer-events: none;
   z-index: -1;
-  animation: ambientDrift 19s ease-in-out infinite alternate;
 }
 
 .site-shell::before {
@@ -1430,7 +1429,7 @@ body {
   right: -23rem;
   bottom: 5%;
   background: #d8d4ad;
-  animation-delay: -8s;
+  animation: none;
 }
 
 @keyframes ambientDrift {
