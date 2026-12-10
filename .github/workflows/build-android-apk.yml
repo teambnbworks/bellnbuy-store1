@@ -49,8 +49,17 @@ jobs:
           mkdir -p assets
           node --input-type=module <<'NODE'
           import sharp from 'sharp';
-          await sharp('assets/bellnbuy-user-app-icon.svg').resize(1024, 1024, { fit: 'contain' }).png().toFile('assets/icon-only.png');
-          await sharp('assets/bellnbuy-user-app-icon.svg').resize(512, 512, { fit: 'contain' }).png().toFile('assets/splash.png');
+          const icon = await sharp('assets/bellnbuy-user-app-icon.svg')
+            .resize(1024, 1024, { fit: 'contain', background: '#ffffff' })
+            .png().toBuffer();
+          await sharp(icon).png().toFile('assets/icon-only.png');
+          const splashMark = await sharp(icon)
+            .resize(300, 300, { fit: 'contain' })
+            .png().toBuffer();
+          await sharp({
+            create: { width: 1024, height: 1024, channels: 4, background: '#f8f8f3' }
+          }).composite([{ input: splashMark, gravity: 'centre' }])
+            .png().toFile('assets/splash.png');
           NODE
 
       - name: Create Android wrapper
