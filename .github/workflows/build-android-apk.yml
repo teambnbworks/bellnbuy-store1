@@ -50,7 +50,7 @@ jobs:
           node --input-type=module <<'NODE'
           import sharp from 'sharp';
           await sharp('assets/bellnbuy-user-app-icon.svg').resize(1024, 1024, { fit: 'contain' }).png().toFile('assets/icon-only.png');
-          await sharp('public/favicon.svg').resize(512, 512, { fit: 'contain' }).png().toFile('assets/splash.png');
+          await sharp('assets/bellnbuy-user-app-icon.svg').resize(512, 512, { fit: 'contain' }).png().toFile('assets/splash.png');
           NODE
 
       - name: Create Android wrapper
