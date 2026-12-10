@@ -123,7 +123,7 @@ function getSiteImageSlides(value: string): string[] {
   return [value];
 }
 
-function SiteImageSlideshow({ value, alt, animation = "fade" }: { value: string; alt: string; animation?: string }) {
+function SiteImageSlideshow({ value, alt, animation = "fade", priority = false }: { value: string; alt: string; animation?: string; priority?: boolean }) {
   const images = getSiteImageSlides(value);
   const [activeIndex, setActiveIndex] = useState(0);
   const [previousIndex, setPreviousIndex] = useState<number | null>(null);
@@ -134,11 +134,11 @@ function SiteImageSlideshow({ value, alt, animation = "fade" }: { value: string;
     setPreviousIndex(null);
   }, [value]);
   useEffect(() => {
-    images.forEach((src) => {
-      const preload = new window.Image();
-      preload.src = src;
-    });
-  }, [value]);
+    if (images.length < 2) return;
+    const nextImage = new window.Image();
+    nextImage.decoding = "async";
+    nextImage.src = images[(activeIndex + 1) % images.length];
+  }, [activeIndex, value]);
   useEffect(() => {
     if (images.length < 2) return;
     let transitionTimer: number | undefined;
@@ -164,7 +164,7 @@ function SiteImageSlideshow({ value, alt, animation = "fade" }: { value: string;
       {previousIndex !== null && images[previousIndex] && (
         <img className={"site-image-transition outgoing " + effect} src={images[previousIndex]} alt="" aria-hidden="true" />
       )}
-      <img key={images[activeIndex]} className={"site-image-transition incoming " + effect} src={images[activeIndex]} alt={alt} loading="eager" decoding="async" />
+      <img key={images[activeIndex]} className={"site-image-transition incoming " + effect} src={images[activeIndex]} alt={alt} loading={priority ? "eager" : "lazy"} decoding="async" fetchPriority={priority ? "high" : "auto"} />
     </div>
   );
 }
@@ -305,7 +305,7 @@ export default function App() {
         Boolean(target?.closest("a, button, input, textarea, select, [role='button']"))
       );
       const now = performance.now();
-      if (now - lastBubbleAt > 58) {
+      if (now - lastBubbleAt > 140) {
         lastBubbleAt = now;
         const bubble = document.createElement("span");
         bubble.className = "cursor-bubble";
@@ -334,57 +334,7 @@ export default function App() {
     };
   }, [adminOpen, checkoutOpen]);
 
-  useEffect(() => {
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    if (reducedMotion || !finePointer) return;
-    const root = document.documentElement;
-    const previousBehavior = root.style.scrollBehavior;
-    root.style.scrollBehavior = "auto";
-    let targetY = window.scrollY;
-    let frame = 0;
-    const onWheel = (event: WheelEvent) => {
-      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
-      let parent = event.target as HTMLElement | null;
-      while (parent && parent !== document.body) {
-        const style = window.getComputedStyle(parent);
-        if (/(auto|scroll)/.test(style.overflowY) && parent.scrollHeight > parent.clientHeight + 2) return;
-        parent = parent.parentElement;
-      }
-      const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaMode === 2 ? event.deltaY * window.innerHeight : event.deltaY;
-      if (!delta) return;
-      event.preventDefault();
-      if (!frame) targetY = window.scrollY;
-      const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      targetY = Math.max(0, Math.min(maxY, targetY + delta * 1.08));
-      if (!frame) {
-        const animate = () => {
-          const distance = targetY - window.scrollY;
-          if (Math.abs(distance) < 0.7) {
-            window.scrollTo(0, targetY);
-            frame = 0;
-            return;
-          }
-          window.scrollTo(0, window.scrollY + distance * 0.16);
-          frame = window.requestAnimationFrame(animate);
-        };
-        frame = window.requestAnimationFrame(animate);
-      }
-    };
-    const cancel = () => {
-      if (frame) window.cancelAnimationFrame(frame);
-      frame = 0;
-      targetY = window.scrollY;
-    };
-    window.addEventListener("wheel", onWheel, { passive: false });
-    window.addEventListener("pointerdown", cancel, { passive: true });
-    return () => {
-      window.removeEventListener("wheel", onWheel);
-      window.removeEventListener("pointerdown", cancel);
-      if (frame) window.cancelAnimationFrame(frame);
-      root.style.scrollBehavior = previousBehavior;
-    };
-  }, []);
+  // Use native browser scrolling for responsive, device-appropriate input.
 
   const sortedProducts = useMemo(
     () => [...storeProducts].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
@@ -812,7 +762,7 @@ export default function App() {
               transition={{ duration: 1, ease: "easeOut" }}
             >
               <button type="button" className="hero-image-frame shoppable-image" onClick={() => { const target = storeProducts.find(item => item.id === siteText("hero_image_product_id")); if (target) openProduct(target); else navigate("/collections"); }} aria-label="Open selected hero product">
-                <SiteImageSlideshow value={siteText("hero_image")} alt="Minimal streetwear collection" animation={siteText("hero_image_animation")} />
+                <SiteImageSlideshow value={siteText("hero_image")} alt="Minimal streetwear collection" animation={siteText("hero_image_animation")} priority />
                 <div className="image-overlay" />
                 <div className="image-caption">
                   <span>{siteText("hero_image_caption")}</span>
@@ -1043,7 +993,7 @@ export default function App() {
                   : (index - 1 + (product.images?.length ?? 1)) % (product.images?.length ?? 1));
                 galleryTouchStart.current = null;
               }}>
-              <AnimatePresence mode="sync" initial={false}><motion.img key={selectedGalleryIndex} src={(product.images?.[selectedGalleryIndex] ?? product.image)} alt={product.name + " image " + (selectedGalleryIndex + 1)} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:.2,ease:"easeOut"}} /></AnimatePresence>
+              <AnimatePresence mode="sync" initial={false}><motion.img key={selectedGalleryIndex} src={(product.images?.[selectedGalleryIndex] ?? product.image)} alt={product.name + " image " + (selectedGalleryIndex + 1)} loading="eager" decoding="async" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:.2,ease:"easeOut"}} /></AnimatePresence>
               {product.badge && <span className="product-badge">{product.badge}</span>}
               {(product.images?.length ?? 0) > 1 && <>
                 <button type="button" className="product-carousel-arrow previous" aria-label="Previous image" onClick={() => setSelectedGalleryIndex(index => (index - 1 + (product.images?.length ?? 1)) % (product.images?.length ?? 1))}>‹</button>
@@ -1051,7 +1001,7 @@ export default function App() {
               </>}
             </div>
             {(product.images?.length ?? 0) > 1 && <div className="product-carousel-thumbnails">
-              {product.images!.map((url, index) => <button type="button" key={url} className={selectedGalleryIndex === index ? "active" : ""} onClick={() => setSelectedGalleryIndex(index)} aria-label={`Show image ${index + 1}`}><img src={url} alt="" /></button>)}
+              {product.images!.map((url, index) => <button type="button" key={url} className={selectedGalleryIndex === index ? "active" : ""} onClick={() => setSelectedGalleryIndex(index)} aria-label={`Show image ${index + 1}`}><img src={url} alt="" loading="lazy" decoding="async" /></button>)}
             </div>}
             <div className="product-gallery-caption">
               <span>BELLnBUY / EVERYDAY ESSENTIALS</span>
