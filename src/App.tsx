@@ -916,14 +916,24 @@ export default function App() {
           <span className="eyebrow">{siteText("newsletter_eyebrow")}</span>
           <h2>{siteText("newsletter_title")}</h2>
           <p>{siteText("newsletter_description")}</p>
-          <a
-            href="https://www.tiktok.com/@bellnbuystore"
-            target="_blank"
-            rel="noreferrer"
-            className="primary-button"
-          >
-            FOLLOW ON TIKTOK <ArrowUpRight size={17} />
-          </a>
+          <div className="newsletter-social-links">
+            <a
+              href="https://www.tiktok.com/@bellnbuystore"
+              target="_blank"
+              rel="noreferrer"
+              className="primary-button"
+            >
+              FOLLOW ON TIKTOK <ArrowUpRight size={17} />
+            </a>
+            <a
+              href="https://www.instagram.com/bellnbuystore/"
+              target="_blank"
+              rel="noreferrer"
+              className="primary-button"
+            >
+              FOLLOW ON INSTAGRAM <ArrowUpRight size={17} />
+            </a>
+          </div>
           <p className="cod-note">{siteText("newsletter_note")}</p>
         </section>
       </main>
