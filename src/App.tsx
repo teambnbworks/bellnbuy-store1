@@ -269,7 +269,8 @@ export default function App() {
   useEffect(() => {
     let timer: number | undefined;
     try {
-      if (!window.sessionStorage.getItem("bellnbuy-intro-played")) {
+      const isAndroidAppLaunch = new URLSearchParams(window.location.search).get("app") === "1";
+      if (isAndroidAppLaunch || !window.sessionStorage.getItem("bellnbuy-intro-played")) {
         setIntroVisible(true);
         window.sessionStorage.setItem("bellnbuy-intro-played", "yes");
         timer = window.setTimeout(() => setIntroVisible(false), 2600);
