@@ -679,6 +679,14 @@ export default function App() {
             </a>
             <p>{siteText("footer_tagline")}</p>
             <a
+              href="https://www.instagram.com/bellnbuystore/"
+              target="_blank"
+              rel="noreferrer"
+              className="social-link"
+            >
+              <ArrowUpRight size={19} /> INSTAGRAM
+            </a>
+            <a
               href="https://www.tiktok.com/@bellnbuystore"
               target="_blank"
               rel="noreferrer"
