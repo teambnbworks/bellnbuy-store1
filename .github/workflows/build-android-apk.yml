@@ -1,0 +1,69 @@
+name: Build BELLnBUY Android APK
+
+on:
+  push:
+    branches:
+      - feature/bellnbuy-android-apk
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install website dependencies and build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install isolated Android build tools
+        run: npm install --no-save @capacitor/cli@7 @capacitor/core@7 @capacitor/android@7 @capacitor/assets@3 sharp
+
+      - name: Generate app icon from the existing website favicon
+        run: |
+          mkdir -p assets
+          node --input-type=module <<'NODE'
+          import sharp from 'sharp';
+          await sharp('public/favicon.svg').resize(1024, 1024, { fit: 'contain' }).png().toFile('assets/icon-only.png');
+          await sharp('public/favicon.svg').resize(512, 512, { fit: 'contain' }).png().toFile('assets/splash.png');
+          NODE
+
+      - name: Create Android wrapper
+        run: |
+          npx cap add android
+          npx capacitor-assets generate --android
+          npx cap sync android
+
+      - name: Build installable debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Publish APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BELLnBUY-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
