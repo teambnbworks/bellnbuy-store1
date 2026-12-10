@@ -16,6 +16,31 @@ function parseImageSlots(value: string): string[] {
 type CropDraft = { key: string; file: File; preview: string; slot: number; crop: boolean; x: number; y: number };
 const frameRatio = (key: string) => key === "editorial_image" ? 0.82 : 1.05;
 
+async function makeOptimizedImage(file: File): Promise<File> {
+  const sourceUrl = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = sourceUrl;
+    await new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = () => reject(new Error("Could not read selected image.")); });
+    const scale = Math.min(1, 1800 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Image optimization is not supported by this browser.");
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    let blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/webp", 0.9));
+    let extension = "webp";
+    if (!blob || blob.type !== "image/webp") {
+      blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", 0.9));
+      extension = "jpg";
+    }
+    if (!blob) throw new Error("Could not optimize this image. Please try another image.");
+    const base = file.name.replace(/\.[^.]+$/, "") || "image";
+    return new File([blob], base + "-optimized." + extension, { type: blob.type });
+  } finally { URL.revokeObjectURL(sourceUrl); }
+}
+
 async function makeCroppedImage(file: File, ratio: number, x: number, y: number): Promise<File> {
   const sourceUrl = URL.createObjectURL(file);
   try {
@@ -149,7 +174,7 @@ export default function SiteContentEditor() {
     const draft = cropDraft;
     setCropDraft(null);
     try {
-      const finalFile = draft.crop ? await makeCroppedImage(draft.file, frameRatio(draft.key), draft.x, draft.y) : draft.file;
+      const finalFile = draft.crop ? await makeCroppedImage(draft.file, frameRatio(draft.key), draft.x, draft.y) : await makeOptimizedImage(draft.file);
       await uploadImage(draft.key, finalFile, draft.slot);
     } catch (error) { setNotice(error instanceof Error ? error.message : "Image crop failed."); }
   }
@@ -218,14 +243,14 @@ export default function SiteContentEditor() {
             <img src={cropDraft.preview} alt="Image crop preview" style={{objectFit:"cover",objectPosition:cropDraft.x + "% " + cropDraft.y + "%"}} />
           </div>
           <div className="site-editor-crop-options">
-            <label><input type="radio" checked={!cropDraft.crop} onChange={() => setCropDraft(current => current ? {...current,crop:false}:current)}/> Keep original image</label>
+            <label><input type="radio" checked={!cropDraft.crop} onChange={() => setCropDraft(current => current ? {...current,crop:false}:current)}/> Keep framing (auto-optimized)</label>
             <label><input type="radio" checked={cropDraft.crop} onChange={() => setCropDraft(current => current ? {...current,crop:true}:current)}/> Crop to website frame</label>
           </div>
           {cropDraft.crop && <>
             <label className="site-editor-crop-slider">Horizontal position <input type="range" min="0" max="100" value={cropDraft.x} onChange={event => setCropDraft(current => current ? {...current,x:Number(event.target.value)}:current)}/></label>
             <label className="site-editor-crop-slider">Vertical position <input type="range" min="0" max="100" value={cropDraft.y} onChange={event => setCropDraft(current => current ? {...current,y:Number(event.target.value)}:current)}/></label>
           </>}
-          <p className="site-editor-image-help">Preview shows the actual frame shape used on your website. Cropping creates a separate copy; your original selected file is not changed.</p>
+          <p className="site-editor-image-help">Your framing is preserved unless you choose crop. Homepage images upload as optimized copies (maximum 1800 px, WebP/JPEG); your selected original file on your device is not changed.</p>
           <footer><button type="button" className="site-editor-crop-cancel" onClick={() => { URL.revokeObjectURL(cropDraft.preview); setCropDraft(null); }}>CANCEL</button><button type="button" className="site-editor-save" disabled={!!busyKey} onClick={() => { URL.revokeObjectURL(cropDraft.preview); void finishCrop(); }}><Crop size={14}/>{cropDraft.crop ? "CROP & UPLOAD" : "DONE — UPLOAD ORIGINAL"}</button></footer>
         </section>
       </div>}
