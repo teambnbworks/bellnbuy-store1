@@ -44,12 +44,12 @@ jobs:
       - name: Install isolated Android build tools
         run: npm install --no-save @capacitor/cli@7 @capacitor/core@7 @capacitor/android@7 @capacitor/assets@3 sharp
 
-      - name: Generate app icon from the existing website favicon
+      - name: Generate app icon from the favicon image supplied by the user
         run: |
           mkdir -p assets
           node --input-type=module <<'NODE'
           import sharp from 'sharp';
-          await sharp('public/favicon.svg').resize(1024, 1024, { fit: 'contain' }).png().toFile('assets/icon-only.png');
+          await sharp('assets/bellnbuy-user-app-icon.svg').resize(1024, 1024, { fit: 'contain' }).png().toFile('assets/icon-only.png');
           await sharp('public/favicon.svg').resize(512, 512, { fit: 'contain' }).png().toFile('assets/splash.png');
           NODE
 
