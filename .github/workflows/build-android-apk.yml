@@ -44,12 +44,12 @@ jobs:
       - name: Install isolated Android build tools
         run: npm install --no-save @capacitor/cli@7 @capacitor/core@7 @capacitor/android@7 @capacitor/assets@3 sharp
 
-      - name: Generate app icon from the favicon image supplied by the user
+      - name: Generate app icon directly from the supplied original Illustrator artwork
         run: |
           mkdir -p assets
           node --input-type=module <<'NODE'
           import sharp from 'sharp';
-          const icon = await sharp('assets/bellnbuy-user-app-icon.svg')
+          const icon = await sharp('assets/bellnbuy-icon-from-original-ai.svg')
             .resize(1024, 1024, { fit: 'contain', background: '#ffffff' })
             .png().toBuffer();
           await sharp(icon).png().toFile('assets/icon-only.png');
