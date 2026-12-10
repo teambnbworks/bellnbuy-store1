@@ -3,7 +3,18 @@
   "appName": "BELLnBUY",
   "webDir": "dist",
   "server": {
-    "url": "https://bellnbuy.site.je",
+    "url": "https://bellnbuy.site.je/?app=1",
     "cleartext": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0,
+      "launchAutoHide": true,
+      "backgroundColor": "#f8f8f3",
+      "androidScaleType": "CENTER_INSIDE",
+      "showSpinner": false,
+      "splashFullScreen": true,
+      "splashImmersive": false
+    }
   }
 }
