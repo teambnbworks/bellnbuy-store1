@@ -1,0 +1,9 @@
+{
+  "appId": "com.bellnbuy.app",
+  "appName": "BELLnBUY",
+  "webDir": "dist",
+  "server": {
+    "url": "https://bellnbuy.site.je",
+    "cleartext": false
+  }
+}
