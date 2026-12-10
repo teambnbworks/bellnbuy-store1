@@ -786,6 +786,14 @@ input:focus-visible {
   justify-content: center;
 }
 
+.newsletter-social-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 .newsletter h2 {
   margin-top: 25px;
 }
