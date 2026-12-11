@@ -908,6 +908,22 @@ export default function App() {
           </div>
         </section>
 
+        <section className="brand-seo-section" aria-labelledby="brand-seo-heading">
+          <div className="brand-seo-content">
+            <span className="eyebrow">THE OFFICIAL BELLnBUY STORE</span>
+            <h2 id="brand-seo-heading">BELLnBUY — Premium Oversized T-Shirts in Pakistan</h2>
+            <p>
+              BELLnBUY is a Pakistani streetwear label focused on minimal style,
+              premium oversized T-shirts and relaxed drop-shoulder fits. Explore
+              the latest arrivals and everyday streetwear essentials directly
+              from the official BELLnBUY online store.
+            </p>
+            <a href="#/collections" className="text-button" onClick={() => navigate("/collections")}>
+              EXPLORE THE COLLECTION <ArrowUpRight size={16} />
+            </a>
+          </div>
+        </section>
+
         <section className="shop-section section-pad" id="shop">
           <div className="section-heading">
             <div>

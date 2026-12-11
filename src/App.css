@@ -2725,3 +2725,38 @@ button.hero-image-frame,button.quality-image{display:block;width:100%;padding:0;
   .store-assistant { left:12px; right:auto; bottom:14px; }
 }
 @media(max-width:390px) { .trust-strip { grid-template-columns:1fr 1fr; } .drop-notify-type button { padding-inline:10px; } }
+
+
+/* Search-friendly brand introduction, styled to match the BELLnBUY storefront. */
+.brand-seo-section {
+  padding: 88px 7.5%;
+  background: #f0f1e9;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.brand-seo-content {
+  max-width: 980px;
+  margin: 0 auto;
+}
+.brand-seo-content h2 {
+  max-width: 820px;
+  margin: 22px 0 18px;
+  color: var(--dark);
+  font-family: 'Manrope', sans-serif;
+  font-size: clamp(30px, 4vw, 52px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -2px;
+}
+.brand-seo-content p {
+  max-width: 760px;
+  margin: 0 0 24px;
+  color: #687166;
+  font-size: 15px;
+  line-height: 1.9;
+}
+@media (max-width: 640px) {
+  .brand-seo-section { padding: 58px 7%; }
+  .brand-seo-content h2 { letter-spacing: -1.3px; }
+  .brand-seo-content p { font-size: 14px; }
+}
