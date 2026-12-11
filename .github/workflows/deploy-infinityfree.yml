@@ -46,3 +46,4 @@ jobs:
           dangerous-clean-slate: false
           exclude: |
             **/favicon-512.png
+            **/bellnbuy-store-icon.png
