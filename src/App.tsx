@@ -3,6 +3,12 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowDown,
   Bot,
+  Layers,
+  RefreshCw,
+  ScanLine,
+  Truck,
+  ShieldCheck,
+  Mail,
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
@@ -196,6 +202,10 @@ export default function App() {
   const [reviewMessage, setReviewMessage] = useState("");
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [assistantInput, setAssistantInput] = useState("");
+  const [notifyType, setNotifyType] = useState<"email" | "whatsapp">("email");
+  const [notifyContact, setNotifyContact] = useState("");
+  const [notifyBusy, setNotifyBusy] = useState(false);
+  const [notifyStatus, setNotifyStatus] = useState("");
   const [assistantMessages, setAssistantMessages] = useState<Array<{role:"bot"|"user";text:string}>>([{role:"bot",text:"Assalam-o-alaikum! I’m the BELLnBUY assistant. Ask about products, prices, sizes, COD or orders. / Products, prices, sizes aur orders ke bare mein pooch sakte hain."}]);
 
   const [introVisible, setIntroVisible] = useState(false);
@@ -341,7 +351,18 @@ export default function App() {
     () => [...storeProducts].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
     [storeProducts]
   );
-  const newArrivals = sortedProducts.filter((product) => product.isNewArrival ?? Boolean(product.badge)).slice(0, 4);
+  const newArrivals = sortedProducts.filter((product) => product.isNewArrival).slice(0, 4);
+  const newArrivalIds = new Set(newArrivals.map((product) => product.id));
+  const collectionProducts = sortedProducts.filter((product) => !newArrivalIds.has(product.id));
+
+  const filteredCollectionProducts = useMemo(
+    () => collectionProducts.filter((product) => {
+      const categoryMatch = activeCategory === "All" || product.category === activeCategory;
+      const searchMatch = product.name.toLowerCase().includes(search.trim().toLowerCase());
+      return categoryMatch && searchMatch;
+    }),
+    [activeCategory, search, collectionProducts]
+  );
 
   const filteredProducts = useMemo(
     () =>
@@ -502,6 +523,36 @@ export default function App() {
     setAssistantInput("");
   }
 
+  async function submitDropNotification(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setNotifyStatus("");
+    const contact = notifyType === "email"
+      ? notifyContact.trim().toLowerCase()
+      : notifyContact.trim().replace(/[()\s-]/g, "");
+    const valid = notifyType === "email"
+      ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)
+      : /^\+?\d{9,18}$/.test(contact);
+    if (!valid) {
+      setNotifyStatus(notifyType === "email" ? "Please enter a valid email address." : "Please enter a valid WhatsApp number with country code.");
+      return;
+    }
+    if (!supabase) {
+      setNotifyStatus("Notifications are temporarily unavailable. Please contact us on WhatsApp.");
+      return;
+    }
+    setNotifyBusy(true);
+    const { error } = await supabase.from("drop_notifications").insert({ contact, contact_type: notifyType });
+    if (error?.code === "23505") {
+      setNotifyStatus("You're already on the BELLnBUY drop list.");
+    } else if (error) {
+      setNotifyStatus("We couldn't save your details. Please try again or use WhatsApp.");
+    } else {
+      setNotifyContact("");
+      setNotifyStatus("You're on the list. We'll keep you updated about the next drop.");
+    }
+    setNotifyBusy(false);
+  }
+
   function renderProductCard(product: Product, index: number) {
     const favorite = favorites.includes(product.id);
     return (
@@ -554,6 +605,11 @@ export default function App() {
           <div>
             <h3>{product.name}</h3>
             <p>{product.color} / PREMIUM COTTON</p>
+            <div className="product-color-swatches" aria-label={"Available colours: " + (product.colors ?? [product.color]).join(", ")}>
+              {(product.colors?.length ? product.colors : [product.color]).slice(0, 5).map((color) => (
+                <span key={color} title={color} style={{ backgroundColor: ({black:"#171717",white:"#ffffff",butter:"#ead7a0",cream:"#e9e2d2",beige:"#d9c8ad",grey:"#929292",gray:"#929292",navy:"#1d2a44"} as Record<string,string>)[color.toLowerCase()] ?? "#b7b7a8" }} />
+              ))}
+            </div>
           </div>
           <div className="product-price-display"><strong>{formatPrice(product.price)}</strong>{product.compareAtPrice && <del>{formatPrice(product.compareAtPrice)}</del>}</div>
         </div>
@@ -671,6 +727,12 @@ export default function App() {
   function renderFooter() {
     return (
       <footer className="footer">
+        <section className="trust-strip" aria-label="BELLnBUY shopping benefits">
+          <div><ShieldCheck size={23} /><span>SECURE COD</span><small>AVAILABLE NATIONWIDE</small></div>
+          <div><RefreshCw size={23} /><span>EASY EXCHANGE</span><small>CONTACT FOR SUPPORT</small></div>
+          <div><Layers size={23} /><span>240 GSM COTTON</span><small>HEAVYWEIGHT COMFORT</small></div>
+          <div><Truck size={23} /><span>FAST DELIVERY</span><small>ACROSS PAKISTAN</small></div>
+        </section>
         <div className="footer-main">
           <div className="footer-brand">
             <a href="#home" className="brand-logo footer-logo">
@@ -706,6 +768,9 @@ export default function App() {
             <h4>{siteText("footer_information_title")}</h4>
             <a href="#contact">Contact</a>
             <a href="#contact">Shipping information</a>
+            <a href="https://wa.me/923452758681?text=Please%20share%20the%20BELLnBUY%20size%20guide." target="_blank" rel="noreferrer">Size Guide</a>
+            <a href="https://wa.me/923452758681?text=Please%20share%20the%20BELLnBUY%20return%20and%20exchange%20policy." target="_blank" rel="noreferrer">Return &amp; Exchange Policy</a>
+            <a href="https://wa.me/923452758681?text=I%20want%20to%20track%20my%20BELLnBUY%20order.%20I%20will%20share%20my%20order%20number." target="_blank" rel="noreferrer">Track Your Order</a>
             <a href="#contact">Privacy policy</a>
           </div>
           <div className="footer-column">
@@ -833,6 +898,11 @@ export default function App() {
               {siteText("manifesto_button")} <ArrowUpRight size={17} />
             </a>
           </div>
+          <div className="manifesto-highlights">
+            <div><Layers size={27} /><span>240 GSM</span><small>HEAVYWEIGHT COTTON</small></div>
+            <div><ScanLine size={27} /><span>DROP SHOULDER</span><small>OVERSIZED FIT</small></div>
+            <div><ShieldCheck size={27} /><span>PREMIUM PRINT</span><small>PUFF / SCREEN DETAIL</small></div>
+          </div>
           <div className="manifesto-side">
             <span>01</span><span>DESIGN WITH PURPOSE.</span>
           </div>
@@ -845,7 +915,7 @@ export default function App() {
               <h2>{siteText("shop_title")}</h2>
             </div>
             <span className="collection-count">
-              {filteredProducts.length.toString().padStart(2, "0")} PRODUCTS
+              {filteredCollectionProducts.length.toString().padStart(2, "0")} PRODUCTS
             </span>
           </div>
           <div className="filter-bar">
@@ -864,10 +934,10 @@ export default function App() {
             <span className="filter-label">COLLECTION <ChevronDown size={15} /></span>
           </div>
           <div className="product-grid">
-            {filteredProducts.map((product, index) => renderProductCard(product, index))}
+            {filteredCollectionProducts.map((product, index) => renderProductCard(product, index))}
           </div>
-          {filteredProducts.length === 0 && (
-            <div className="empty-search">No products found. Try another search.</div>
+          {filteredCollectionProducts.length === 0 && (
+            <div className="empty-search">More designs are coming soon. Explore our latest arrivals above.</div>
           )}
         </section>
 
@@ -916,6 +986,28 @@ export default function App() {
           <span className="eyebrow">{siteText("newsletter_eyebrow")}</span>
           <h2>{siteText("newsletter_title")}</h2>
           <p>{siteText("newsletter_description")}</p>
+          <form className="drop-notify-form" onSubmit={submitDropNotification}>
+            <div className="drop-notify-type" role="group" aria-label="Choose contact method">
+              <button type="button" className={notifyType === "email" ? "active" : ""} onClick={() => { setNotifyType("email"); setNotifyStatus(""); }}><Mail size={15}/> EMAIL</button>
+              <button type="button" className={notifyType === "whatsapp" ? "active" : ""} onClick={() => { setNotifyType("whatsapp"); setNotifyStatus(""); }}><MessageCircle size={15}/> WHATSAPP</button>
+            </div>
+            <div className="drop-notify-input-row">
+              <input
+                type={notifyType === "email" ? "email" : "tel"}
+                required
+                maxLength={254}
+                value={notifyContact}
+                onChange={event => setNotifyContact(event.target.value)}
+                placeholder={notifyType === "email" ? "Enter your email address" : "WhatsApp number with country code"}
+                aria-label={notifyType === "email" ? "Email address" : "WhatsApp number"}
+              />
+              <button type="submit" className="primary-button" disabled={notifyBusy || !notifyContact.trim()}>
+                {notifyBusy ? "SAVING…" : "NOTIFY ME"} <ArrowUpRight size={17}/>
+              </button>
+            </div>
+            {notifyStatus && <p className="drop-notify-status" role="status">{notifyStatus}</p>}
+            <small className="drop-notify-privacy">We'll only use your contact to share BELLnBUY drop updates.</small>
+          </form>
           <div className="newsletter-social-links">
             <a
               href="https://www.tiktok.com/@bellnbuystore"

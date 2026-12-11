@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
-import { ArrowLeft, ImagePlus, LogOut, Package, RefreshCw, ShieldCheck, Star, Trash2, Globe } from "lucide-react";
+import { ArrowLeft, ImagePlus, LogOut, Package, RefreshCw, ShieldCheck, Star, Trash2, Globe, BellRing } from "lucide-react";
 import "./AdminDashboard.css";
 import SiteContentEditor from "./SiteContentEditor";
 
@@ -28,6 +28,7 @@ type AdminReview = {
   is_approved: boolean; created_at: string; product_id: string;
   products?: { name: string } | null;
 };
+type DropNotification = { id: string; contact: string; contact_type: "email" | "whatsapp"; created_at: string };
 
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"]);
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
@@ -46,7 +47,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<"products" | "upload" | "orders" | "reviews" | "website">("products");
+  const [tab, setTab] = useState<"products" | "upload" | "orders" | "reviews" | "website" | "notifications">("products");
   const [productSearch, setProductSearch] = useState("");
   const [orderFilter, setOrderFilter] = useState<"all" | "new" | "confirmed" | "processing" | "shipped" | "delivered" | "closed" | "cancelled">("all");
   const [products, setProducts] = useState<AdminProduct[]>([]);
@@ -54,6 +55,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
   const [orderItems, setOrderItems] = useState<AdminOrderItem[]>([]);
   const [salesResetAt, setSalesResetAt] = useState("1970-01-01T00:00:00.000Z");
   const [reviews, setReviews] = useState<AdminReview[]>([]);
+  const [dropNotifications, setDropNotifications] = useState<DropNotification[]>([]);
   const [form, setForm] = useState(emptyProduct);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [imageFiles, setImageFiles] = useState<File[]>([]);
@@ -62,16 +64,18 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
   async function loadDashboard() {
     if (!supabase) return;
     setBusy(true);
-    const [p, o, oi, r] = await Promise.all([
+    const [p, o, oi, r, notifications] = await Promise.all([
       supabase.from("products").select("*").order("created_at", { ascending: false }),
       supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(100),
       supabase.from("order_items").select("*").order("created_at", { ascending: true }).limit(500),
       supabase.from("reviews").select("*, products(name)").order("created_at", { ascending: false }).limit(100),
+      supabase.from("drop_notifications").select("*").order("created_at", { ascending: false }).limit(500),
     ]);
     if (p.error) setMessage(p.error.message); else setProducts((p.data ?? []) as AdminProduct[]);
     if (o.error) setMessage(o.error.message); else setOrders((o.data ?? []) as AdminOrder[]);
     if (oi.error) setMessage(oi.error.message); else setOrderItems((oi.data ?? []) as AdminOrderItem[]);
     if (r.error) setMessage(r.error.message); else setReviews((r.data ?? []) as AdminReview[]);
+    if (notifications.error) setMessage(notifications.error.message); else setDropNotifications((notifications.data ?? []) as DropNotification[]);
     const settings = await supabase.from("admin_sales_settings").select("sales_reset_at").eq("id", true).maybeSingle();
     if (settings.error) setMessage(settings.error.message); else if (settings.data?.sales_reset_at) setSalesResetAt(settings.data.sales_reset_at);
     setBusy(false);
@@ -294,6 +298,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
           <button className={tab === "upload" ? "active" : ""} onClick={() => { setTab("upload"); setEditingId(null); setForm(emptyProduct); setKeptImages([]); setImageFiles([]); }}><ImagePlus size={16} /> New Upload</button>
           <button className={tab === "orders" ? "active" : ""} onClick={() => setTab("orders")}>Orders ({orders.length})</button>
           <button className={tab === "reviews" ? "active" : ""} onClick={() => setTab("reviews")}><Star size={16} /> Reviews ({reviews.filter(r => !r.is_approved).length} pending)</button>
+          <button className={tab === "notifications" ? "active" : ""} onClick={() => setTab("notifications")}><BellRing size={16} /> Drop List ({dropNotifications.length})</button>
           <button className={tab === "website" ? "active" : ""} onClick={() => setTab("website")}><Globe size={16} /> Website Editor</button>
         </nav>
         {tab === "products" && <section className="admin-product-list admin-product-list-full">
@@ -401,6 +406,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
           </div>
         </div>}
         {tab === "website" && <SiteContentEditor />}
+        {tab === "notifications" && <div className="admin-review-list admin-drop-notifications"><div className="admin-section-heading"><div><span className="admin-section-eyebrow">CUSTOMER INTEREST</span><h2>Drop notification list</h2><p>{dropNotifications.length} customer sign-ups</p></div><button className="admin-secondary" onClick={() => void loadDashboard()}><RefreshCw size={15}/> REFRESH</button></div>{dropNotifications.length === 0 ? <p>No sign-ups yet.</p> : dropNotifications.map(item => <article className="admin-review-card" key={item.id}><div><strong>{item.contact}</strong><span>{item.contact_type === "email" ? "Email" : "WhatsApp"} · {new Date(item.created_at).toLocaleString()}</span></div><a href={item.contact_type === "email" ? "mailto:" + item.contact : "https://wa.me/" + item.contact.replace(/\D/g,"")} target="_blank" rel="noreferrer">{item.contact_type === "email" ? "EMAIL" : "WHATSAPP"}</a></article>)}</div>}
         {tab === "reviews" && <div className="admin-review-list"><h2>Customer reviews</h2>{reviews.length === 0 && <p>No reviews submitted yet.</p>}{reviews.map(review => <article className="admin-review-card" key={review.id}><div><strong>{review.customer_name} · {"★".repeat(review.rating)}</strong><span>{review.products?.name ?? "Product"}</span><p>{review.review_text}</p></div><span className={review.is_approved ? "review-approved" : "review-pending"}>{review.is_approved ? "Published" : "Pending"}</span><button onClick={() => void moderateReview(review.id,!review.is_approved)}>{review.is_approved ? "Hide" : "Approve"}</button></article>)}</div>}
       </section>
     </div>

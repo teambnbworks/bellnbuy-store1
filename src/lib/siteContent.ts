@@ -7,7 +7,7 @@ export type SiteContentField = {
 };
 
 export const siteContentFields: SiteContentField[] = [
-  { key:"announcement", label:"Announcement bar", section:"Header & Navigation", type:"text", value:"PREMIUM STREETWEAR · CRAFTED FOR EVERYDAY LUXURY · PAKISTAN" },
+  { key:"announcement", label:"Announcement bar", section:"Header & Navigation", type:"text", value:"COD AVAILABLE NATIONWIDE · FLAT RS.200 DELIVERY" },
   { key:"hero_eyebrow", label:"Hero small heading", section:"Homepage Hero", type:"text", value:"THE NEW STANDARD OF STREETWEAR" },
   { key:"hero_title", label:"Hero main heading", section:"Homepage Hero", type:"textarea", value:"WEAR YOUR\nOWN IDENTITY." },
   { key:"hero_description", label:"Hero description", section:"Homepage Hero", type:"textarea", value:"Minimal design. Premium comfort. Streetwear made for those who move differently." },
