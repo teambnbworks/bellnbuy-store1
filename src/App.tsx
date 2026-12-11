@@ -231,14 +231,23 @@ export default function App() {
   useEffect(() => {
     const faviconUrl = siteContent.site_favicon;
     if (!faviconUrl) return;
-    let favicon = document.querySelector<HTMLLinkElement>('link[rel~="icon"]');
-    if (!favicon) {
-      favicon = document.createElement("link");
+    const cleanUrl = faviconUrl.split("?")[0].toLowerCase();
+    const mimeType = cleanUrl.endsWith(".svg") ? "image/svg+xml"
+      : cleanUrl.endsWith(".png") ? "image/png"
+      : cleanUrl.endsWith(".webp") ? "image/webp"
+      : cleanUrl.endsWith(".ico") ? "image/x-icon"
+      : "image/jpeg";
+    let faviconLinks = Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]'));
+    if (!faviconLinks.length) {
+      const favicon = document.createElement("link");
       favicon.rel = "icon";
       document.head.appendChild(favicon);
+      faviconLinks = [favicon];
     }
-    favicon.href = faviconUrl;
-    favicon.type = faviconUrl.toLowerCase().includes(".png") ? "image/png" : "image/jpeg";
+    faviconLinks.forEach(favicon => {
+      favicon.href = faviconUrl;
+      favicon.type = mimeType;
+    });
   }, [siteContent.site_favicon]);
 
   useEffect(() => {
