@@ -666,7 +666,7 @@ export default function App() {
           <button
             type="button"
             className={`favorite-button ${favorite ? "active" : ""}`}
-            onClick={(event) => toggleFavorite(product.id)}
+            onClick={() => toggleFavorite(product.id)}
             aria-label={favorite ? "Remove from favorites" : "Add to favorites"}
           >
             <Heart size={18} fill={favorite ? "currentColor" : "none"} />
