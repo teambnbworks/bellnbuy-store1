@@ -110,11 +110,13 @@ function formatPrice(price: number) {
   return `Rs. ${price.toLocaleString("en-PK")}`;
 }
 
-function getRouteFromHash(): Route {
-  const hash = window.location.hash;
-  if (hash === "#/collections") return { page: "collections" };
-  const match = hash.match(/^#\/product\/([a-zA-Z0-9-]+)$/);
-  if (match) return { page: "product", productId: match[1] };
+function getRouteFromLocation(): Route {
+  const path = window.location.pathname.replace(/\/+$/, "") || "/";
+  if (path === "/collections" || window.location.hash === "#/collections") return { page: "collections" };
+  const pathMatch = path.match(/^\/product\/([a-zA-Z0-9-]+)$/);
+  if (pathMatch) return { page: "product", productId: pathMatch[1] };
+  const hashMatch = window.location.hash.match(/^#\/product\/([a-zA-Z0-9-]+)$/);
+  if (hashMatch) return { page: "product", productId: hashMatch[1] };
   return { page: "home" };
 }
 
@@ -176,7 +178,7 @@ function SiteImageSlideshow({ value, alt, animation = "fade", priority = false }
 }
 
 export default function App() {
-  const [route, setRoute] = useState<Route>(() => getRouteFromHash());
+  const [route, setRoute] = useState<Route>(() => getRouteFromLocation());
   const [activeCategory, setActiveCategory] = useState("All");
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -186,7 +188,7 @@ export default function App() {
   const [storeProducts, setStoreProducts] = useState<Product[]>(products);
   const [siteContent, setSiteContent] = useState<Record<string, string>>({});
   const siteText = (key: string) => siteContent[key] ?? defaultSiteContent[key] ?? "";
-  const [adminOpen, setAdminOpen] = useState(() => window.location.hash === "#/admin");
+  const [adminOpen, setAdminOpen] = useState(() => window.location.pathname === "/admin" || window.location.hash === "#/admin");
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
@@ -239,14 +241,18 @@ export default function App() {
   }, [siteContent.site_favicon]);
 
   useEffect(() => {
-    const onHashChange = () => {
-      setAdminOpen(window.location.hash === "#/admin");
-      setRoute(getRouteFromHash());
+    const onLocationChange = () => {
+      setAdminOpen(window.location.pathname === "/admin" || window.location.hash === "#/admin");
+      setRoute(getRouteFromLocation());
       setMenuOpen(false);
       window.scrollTo({ top: 0, behavior: "smooth" });
     };
-    window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
+    window.addEventListener("popstate", onLocationChange);
+    window.addEventListener("hashchange", onLocationChange);
+    return () => {
+      window.removeEventListener("popstate", onLocationChange);
+      window.removeEventListener("hashchange", onLocationChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -388,13 +394,94 @@ export default function App() {
     ? sortedProducts.filter((product) => product.id !== selectedProduct.id)
     : [];
 
-  function navigate(path: string) {
-    if (window.location.hash === path) {
-      setRoute(getRouteFromHash());
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } else {
-      window.location.hash = path;
+  useEffect(() => {
+    const homeTitle = "BELLnBUY Official Store | Oversized T-Shirts Pakistan";
+    const homeDescription = "BELLnBUY is the official Pakistan streetwear store for premium oversized and drop-shoulder T-shirts. Explore minimal everyday streetwear and latest arrivals.";
+    const title = selectedProduct
+      ? `${selectedProduct.name} | BELLnBUY Official Store`
+      : route.page === "collections"
+        ? "Shop Oversized T-Shirts | BELLnBUY Pakistan"
+        : homeTitle;
+    const description = selectedProduct
+      ? (selectedProduct.description || `Shop ${selectedProduct.name} at the official BELLnBUY Pakistan store.`).slice(0, 155)
+      : route.page === "collections"
+        ? "Explore the BELLnBUY collection of premium oversized and drop-shoulder T-shirts in Pakistan."
+        : homeDescription;
+    document.title = title;
+    const setMeta = (selector: string, attribute: string, value: string, create: () => HTMLElement) => {
+      let element = document.head.querySelector<HTMLElement>(selector);
+      if (!element) {
+        element = create();
+        document.head.appendChild(element);
+      }
+      element.setAttribute(attribute, value);
+    };
+    setMeta('meta[name="description"]', "content", description, () => {
+      const element = document.createElement("meta");
+      element.name = "description";
+      return element;
+    });
+    setMeta('meta[property="og:title"]', "content", title, () => {
+      const element = document.createElement("meta");
+      element.setAttribute("property", "og:title");
+      return element;
+    });
+    setMeta('meta[property="og:description"]', "content", description, () => {
+      const element = document.createElement("meta");
+      element.setAttribute("property", "og:description");
+      return element;
+    });
+    const canonicalUrl = `https://bellnbuy.site.je${window.location.pathname}`;
+    setMeta('link[rel="canonical"]', "href", canonicalUrl, () => {
+      const element = document.createElement("link");
+      element.rel = "canonical";
+      return element;
+    });
+    setMeta('meta[property="og:url"]', "content", canonicalUrl, () => {
+      const element = document.createElement("meta");
+      element.setAttribute("property", "og:url");
+      return element;
+    });
+    let schema = document.getElementById("dynamic-seo-schema") as HTMLScriptElement | null;
+    if (!schema) {
+      schema = document.createElement("script");
+      schema.id = "dynamic-seo-schema";
+      schema.type = "application/ld+json";
+      document.head.appendChild(schema);
     }
+    schema.textContent = selectedProduct ? JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "Product",
+      name: selectedProduct.name,
+      description: selectedProduct.description,
+      image: selectedProduct.images?.length ? selectedProduct.images : [selectedProduct.image],
+      brand: { "@type": "Brand", name: "BELLnBUY" },
+      offers: {
+        "@type": "Offer",
+        priceCurrency: "PKR",
+        price: selectedProduct.price,
+        availability: (selectedProduct.stock ?? 0) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+        url: canonicalUrl
+      }
+    }) : JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": route.page === "collections" ? "CollectionPage" : "WebPage",
+      name: title,
+      description,
+      url: canonicalUrl,
+      isPartOf: { "@type": "WebSite", name: "BELLnBUY", url: "https://bellnbuy.site.je/" }
+    });
+  }, [route, selectedProduct]);
+
+  function navigate(path: string) {
+    const target = path === "/home" ? "/" : path;
+    if (window.location.pathname !== target || window.location.hash) {
+      window.history.pushState({}, "", target);
+    }
+    setAdminOpen(false);
+    setRoute(getRouteFromLocation());
+    setMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function openProduct(product: Product) {
@@ -555,6 +642,11 @@ export default function App() {
 
   function renderProductCard(product: Product, index: number) {
     const favorite = favorites.includes(product.id);
+    const productUrl = `/product/${product.id}`;
+    const openProductLink = (event: React.MouseEvent<HTMLAnchorElement>) => {
+      event.preventDefault();
+      openProduct(product);
+    };
     return (
       <motion.article
         className="product-card"
@@ -564,28 +656,17 @@ export default function App() {
         whileInView="visible"
         viewport={{ once: true, amount: 0.12 }}
         transition={{ delay: (index % 4) * 0.07, duration: 0.55 }}
-        role="button"
-        tabIndex={0}
-        aria-label={`View ${product.name}`}
-        onClick={() => openProduct(product)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            openProduct(product);
-          }
-        }}
       >
         <div className="product-image">
-          <img className="product-image-primary" src={product.image} alt={product.name} loading="lazy" />
-          {product.images?.[1] && product.images[1] !== product.image && <img className="product-image-hover" src={product.images[1]} alt={product.name + " alternate view"} loading="lazy" />}
-          {product.badge && <span className="product-badge">{product.badge}</span>}
+          <a className="product-image-link" href={productUrl} onClick={openProductLink} aria-label={`View ${product.name}`}>
+            <img className="product-image-primary" src={product.image} alt={product.name} loading="lazy" />
+            {product.images?.[1] && product.images[1] !== product.image && <img className="product-image-hover" src={product.images[1]} alt={product.name + " alternate view"} loading="lazy" />}
+            {product.badge && <span className="product-badge">{product.badge}</span>}
+          </a>
           <button
             type="button"
             className={`favorite-button ${favorite ? "active" : ""}`}
-            onClick={(event) => {
-              event.stopPropagation();
-              toggleFavorite(product.id);
-            }}
+            onClick={(event) => toggleFavorite(product.id)}
             aria-label={favorite ? "Remove from favorites" : "Add to favorites"}
           >
             <Heart size={18} fill={favorite ? "currentColor" : "none"} />
@@ -593,17 +674,14 @@ export default function App() {
           <button
             type="button"
             className="quick-add"
-            onClick={(event) => {
-              event.stopPropagation();
-              addToCart(product);
-            }}
+            onClick={() => addToCart(product)}
           >
             QUICK ADD <Plus size={16} />
           </button>
         </div>
         <div className="product-information">
           <div>
-            <h3>{product.name}</h3>
+            <h3><a href={productUrl} onClick={openProductLink}>{product.name}</a></h3>
             <p>{product.color} / PREMIUM COTTON</p>
             <div className="product-color-swatches" aria-label={"Available colours: " + (product.colors ?? [product.color]).join(", ")}>
               {(product.colors?.length ? product.colors : [product.color]).slice(0, 5).map((color) => (
@@ -636,13 +714,15 @@ export default function App() {
             <a href="#shop">{siteText("nav_shop")}</a>
             <a href="#new-arrivals">{siteText("nav_arrivals")}</a>
             <a href="#about">{siteText("nav_story")}</a>
-            <a href="#/collections" onClick={() => navigate("/collections")}>{siteText("nav_collections")}</a>
+            <a href="/collections" onClick={() => navigate("/collections")}>{siteText("nav_collections")}</a>
           </nav>
           <a
-            href="#home"
+            href="/"
             className="brand-logo"
-            onClick={() => {
-              if (route.page !== "home") navigate("/home");
+            onClick={(event) => {
+              event.preventDefault();
+              if (route.page !== "home" || window.location.pathname !== "/") navigate("/home");
+              else window.scrollTo({ top: 0, behavior: "smooth" });
             }}
           >
             BELL<span>n</span>BUY
@@ -679,7 +759,7 @@ export default function App() {
                 <a href="#new-arrivals" onClick={() => setMenuOpen(false)}>{siteText("nav_arrivals")}</a>
                 <a href="#about" onClick={() => setMenuOpen(false)}>{siteText("nav_story")}</a>
                 <a
-                  href="#/collections"
+                  href="/collections"
                   onClick={() => {
                     setMenuOpen(false);
                     navigate("/collections");
@@ -762,7 +842,7 @@ export default function App() {
             <a href="#shop">Shop all</a>
             <a href="#new-arrivals">New arrivals</a>
             <a href="#about">Our story</a>
-            <a href="#/collections" onClick={() => navigate("/collections")}>Collections</a>
+            <a href="/collections" onClick={() => navigate("/collections")}>Collections</a>
           </div>
           <div className="footer-column">
             <h4>{siteText("footer_information_title")}</h4>
@@ -814,7 +894,7 @@ export default function App() {
               </motion.p>
               <motion.div variants={reveal} className="hero-buttons">
                 <a
-                  href="#/collections"
+                  href="/collections"
                   className="primary-button"
                   onClick={() => navigate("/collections")}
                 >
@@ -874,7 +954,7 @@ export default function App() {
               <h2>{siteText("arrivals_title")}</h2>
             </div>
             <a
-              href="#/collections"
+              href="/collections"
               className="view-all"
               onClick={() => navigate("/collections")}
             >
@@ -918,7 +998,7 @@ export default function App() {
               the latest arrivals and everyday streetwear essentials directly
               from the official BELLnBUY online store.
             </p>
-            <a href="#/collections" className="text-button" onClick={() => navigate("/collections")}>
+            <a href="/collections" className="text-button" onClick={() => navigate("/collections")}>
               EXPLORE THE COLLECTION <ArrowUpRight size={16} />
             </a>
           </div>
@@ -974,7 +1054,7 @@ export default function App() {
               <span><Check size={17} /> {siteText("quality_point_3")}</span>
             </div>
             <a
-              href="#/collections"
+              href="/collections"
               className="primary-button"
               onClick={() => navigate("/collections")}
             >
@@ -1211,7 +1291,7 @@ export default function App() {
               <h2>YOU MAY ALSO <span>LIKE.</span></h2>
             </div>
             <a
-              href="#/collections"
+              href="/collections"
               className="view-all"
               onClick={() => navigate("/collections")}
             >
@@ -1434,7 +1514,7 @@ export default function App() {
           <button type="button" className="assistant-launcher" onClick={()=>setAssistantOpen(v=>!v)} aria-label="Open BELLnBUY assistant"><Bot size={23} strokeWidth={1.8}/></button>
         </div>
       </>}
-      {adminOpen && <AdminDashboard onClose={()=>setAdminOpen(false)} />}
+      {adminOpen && <AdminDashboard onClose={()=>{setAdminOpen(false);if(window.location.pathname==="/admin"){window.history.pushState({}, "", "/");setRoute({page:"home"});}}} />}
     </div>
   );
 }
