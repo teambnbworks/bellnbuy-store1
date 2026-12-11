@@ -188,10 +188,10 @@ export default function SiteContentEditor() {
         <div><span className="admin-section-eyebrow">STOREFRONT CONTENT CONTROL</span><h2>Website editor</h2><p>Update homepage text and non-product images. Changes are saved to the live content database.</p></div>
       </header>
       <article className="site-editor-field site-editor-favicon">
-        <div><label>WEBSITE FAVICON</label><p className="site-editor-image-help">Upload the small icon shown in the browser tab. PNG, JPG, WebP or ICO · Max 2 MB.</p></div>
+        <div><label>WEBSITE FAVICON</label><p className="site-editor-image-help">Upload the small icon shown in the browser tab. PNG, JPG, WebP, SVG or ICO · Max 2 MB.</p></div>
         <div className="site-editor-favicon-row">
           {values.site_favicon ? <img src={values.site_favicon} alt="Current website favicon" /> : <div className="site-editor-favicon-empty">B</div>}
-          <label className="site-editor-upload-button"><UploadCloud size={15}/>{busyKey === "site_favicon" ? "UPLOADING…" : "UPLOAD FAVICON"}<input type="file" accept="image/png,image/jpeg,image/webp,image/x-icon,.ico" disabled={busyKey === "site_favicon"} onChange={event => { void uploadFavicon(event.target.files?.[0]); event.currentTarget.value = ""; }}/></label>
+          <label className="site-editor-upload-button"><UploadCloud size={15}/>{busyKey === "site_favicon" ? "UPLOADING…" : "UPLOAD FAVICON"}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/x-icon,.png,.jpg,.jpeg,.webp,.svg,.ico" disabled={busyKey === "site_favicon"} onChange={event => { void uploadFavicon(event.target.files?.[0]); event.currentTarget.value = ""; }}/></label>
         </div>
       </article>
       <div className="site-editor-layout">
