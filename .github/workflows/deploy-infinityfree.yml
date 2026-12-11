@@ -44,3 +44,5 @@ jobs:
           local-dir: ./dist/
           server-dir: /htdocs/
           dangerous-clean-slate: false
+          exclude: |
+            **/favicon-512.png
