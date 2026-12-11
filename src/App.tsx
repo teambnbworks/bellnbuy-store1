@@ -31,6 +31,7 @@ import { defaultSiteContent } from "./lib/siteContent";
 
 type Product = {
   id: string;
+  slug?: string;
   name: string;
   category: string;
   price: number;
@@ -113,9 +114,9 @@ function formatPrice(price: number) {
 function getRouteFromLocation(): Route {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
   if (path === "/collections" || window.location.hash === "#/collections") return { page: "collections" };
-  const pathMatch = path.match(/^\/product\/([a-zA-Z0-9-]+)$/);
+  const pathMatch = path.match(/^\/product\/([a-z0-9-]+)$/);
   if (pathMatch) return { page: "product", productId: pathMatch[1] };
-  const hashMatch = window.location.hash.match(/^#\/product\/([a-zA-Z0-9-]+)$/);
+  const hashMatch = window.location.hash.match(/^#\/product\/([a-z0-9-]+)$/);
   if (hashMatch) return { page: "product", productId: hashMatch[1] };
   return { page: "home" };
 }
@@ -263,7 +264,7 @@ export default function App() {
       const { data, error } = await client.from("products").select("*").eq("is_active", true).order("created_at", { ascending: false });
       if (!active || error || !data?.length) return;
       const mapped: Product[] = data.map((row: any) => ({
-        id: String(row.id), name: row.name, category: row.category || "Oversized Tees",
+        id: String(row.id), slug: String(row.slug || ""), name: row.name, category: row.category || "Oversized Tees",
         price: Number(row.price), compareAtPrice: Number(row.compare_at_price) > Number(row.price) ? Number(row.compare_at_price) : undefined, image: Array.isArray(row.images) && row.images[0] ? row.images[0] : "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=1200",
         images: Array.isArray(row.images) && row.images.length ? row.images : undefined,
         badge: row.is_new_arrival ? "NEW ARRIVAL" : undefined,
@@ -388,7 +389,7 @@ export default function App() {
   );
   const selectedProduct =
     route.page === "product"
-      ? storeProducts.find((product) => product.id === route.productId)
+      ? storeProducts.find((product) => product.id === route.productId || product.slug === route.productId)
       : undefined;
   const relatedProducts = selectedProduct
     ? sortedProducts.filter((product) => product.id !== selectedProduct.id)
@@ -488,7 +489,7 @@ export default function App() {
     setSelectedGalleryIndex(0);
     setSelectedSize("L");
     setSelectedColor(product.colors?.[0] ?? product.color);
-    navigate(`/product/${product.id}`);
+    navigate(`/product/${product.slug || product.id}`);
   }
 
   function addToCart(
@@ -642,7 +643,7 @@ export default function App() {
 
   function renderProductCard(product: Product, index: number) {
     const favorite = favorites.includes(product.id);
-    const productUrl = `/product/${product.id}`;
+    const productUrl = `/product/${product.slug || product.id}`;
     const openProductLink = (event: React.MouseEvent<HTMLAnchorElement>) => {
       event.preventDefault();
       openProduct(product);
